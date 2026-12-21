@@ -82,6 +82,32 @@ See test_knowledge.py for valid fixtures. Manual skills require explicit selecti
 The optional connections command verifies the policy fallback in the home-relative
 instruction files listed in connections.json. Host installation is local.
 
+### Automatic prompt routing
+
+The `automatic/` directory holds one shared local router and one prompt
+adapter per host. The Muse adapter is a `UserPromptSubmit` hook. It emits
+specialist guidance as `additionalContext` before the model answers. The
+OpenCode adapter uses the session hook. It injects the same guidance into
+the latest user message of root sessions only. Other hosts use the
+generic adapter. It reads `{prompt}` JSON on stdin. It writes
+`{additionalContext}` JSON on stdout. Muse and OpenCode are the primary
+supported hosts. Routing uses local pattern
+matching and compiled specialist cards. It makes no network calls, spawns
+no subprocesses and sends no telemetry.
+
+Simple lookups receive no hint. Substantial multi-discipline requests
+receive specialist checks, and large independent work receives team
+guidance. The model still decides team size. It may apply the expertise
+inline. An explicit no-delegation request downgrades guidance to inline
+mode. The hint grants no authority. Host workspace trust, permissions and
+user limits still decide what may run.
+
+Stage the adapters with `python -I -B automatic/stage.py muse DEST`,
+`python -I -B automatic/stage.py opencode DEST` or
+`python -I -B automatic/stage.py generic DEST`. DEST must be a dedicated
+`super-agency` plugin directory. Approve the Muse hook after staging.
+Run `node automatic/test-router.mjs` to verify the routing contract.
+
 ## Recovery
 
 Use checkpoint.py save BUNDLE --goal GOAL --next CHECK FILE... with explicitly
