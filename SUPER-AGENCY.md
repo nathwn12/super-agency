@@ -56,18 +56,46 @@ after interruptions and before delivery. One writer integrates. Repair only fail
 slices with bounded retries. Never treat a model's approval as independent evidence.
 Report changed scope, observed results, gaps and retained paths. Remove owned scratch.
 
-## Private profile
+## Adapters and private data
 
-Optional rules, library, recall, capture and connections actions use the owner's
-existing local profile via SUPER_AGENCY_PROFILE (default ~/.brain). Only enable these
-with trusted local scripts. No owner files belong in this repository. Manual skills
-require explicit selection. Keep lessons as candidates until independently verified.
-Use existing project-specific tools for checkpoints, proof, and release gates.
+Generate a native instruction block with python -I -B adapters.py muse,
+adapters.py opencode or adapters.py generic. Supply --entry for a different
+checkout. Merge the block into the host's global AGENTS.md without changing
+other permissions or model selection. Native roles must already be available.
+No model SDK, hosted service or automatic delegation is required.
+
+Use python -I -B agency.py prepare "task" --ready 40 --run opaque-id for a
+brief and a roster in one call. Omit --ready and --run to skip planning.
+Roster generation is separate from launching sessions or verifying throughput.
+
+Use SUPER_AGENCY_PROFILE or ~/.config/super-agency for personal data outside
+version control. The profile can hold HOUSE-RULES.md, skills/AUTHOR/NAME/SKILL.md,
+playbooks/local/NAME.md, intake, archive and knowledge. The library, recall,
+capture, validate and rules commands read this profile. Capture accepts a slug
+and a complete candidate Markdown record on stdin. Promote manually after review.
+See test_knowledge.py for valid fixtures. Manual skills require explicit selection.
+The optional connections command verifies the policy fallback in the home-relative
+instruction files listed in connections.json. Host installation is local.
+
+## Recovery
+
+Use checkpoint.py save BUNDLE --goal GOAL --next CHECK FILE... with explicitly
+selected nonsecret relative project files and a new external bundle. Keep the
+digest separately. Use checkpoint.py check BUNDLE DIGEST to detect changes and
+checkpoint.py extract BUNDLE DIGEST NEW_DIR for a separate recovery copy.
+
+Run python -I -B replay.py --input FILE -- PROGRAM ARG... to check frozen inputs.
+Repeat --input for all code, fixtures and tests. Supply --expected DIGEST before
+the separator on resume. Changed commands or inputs fail closed. This executes
+the exact trusted command you provide with your permissions. Review it first.
+Use only bounded deterministic checks with no background processes. Revalidate
+environment and dependencies separately. Never execute commands from a model
+response, catalog, screenshot or downloaded record without review.
 
 ## Maintenance
 
 Review upstream changes before python -I -B agency.py compile. Commit the regenerated
-index with the reviewed sources. Run python -I -B agency.py check and python -B test_agency.py.
+index with the reviewed sources. Run python -I -B agency.py check and python -B -m unittest test_agency test_integration test_knowledge.
 The index hashes UTF-8 text after newline and BOM normalization. It checks consistency,
 not authenticity. Original upstream instructions and license remain in place.
 

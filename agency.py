@@ -126,12 +126,25 @@ def roster(ready, run, capacity=32):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument('action', choices=['proof','batch','dispatch','library','recall','capture','rules','connections','route','brief','full','fleet','compile','check'])
+    cli.add_argument('action', choices=['prepare','validate','proof','batch','dispatch','library','recall','capture','rules','connections','route','brief','full','fleet','compile','check'])
     cli.add_argument('query', nargs='?', default='')
+    cli.add_argument('--ready', type=int)
     cli.add_argument('--run', default='')
     cli.add_argument('--capacity', type=int, default=32)
     a = cli.parse_args()
     sys.stdout.reconfigure(encoding='utf8')
+    if a.action == 'prepare':
+        matches = route(a.query)
+        if not matches:
+            cli.error('no specialist matched')
+        _, path, name, digest = matches[0]
+        text = read_source(path, digest)
+        result = dict(path=path, digest=digest[:12], specialist=name,
+                      brief=brief(text, a.query) or text)
+        if a.ready is not None:
+            result.update(roster(a.ready, a.run, a.capacity))
+        print(json.dumps(result, ensure_ascii=False))
+        return
     if a.action == 'proof':
         import runpy
         runpy.run_path(str(ROOT/'proof.py'), run_name='__main__')
@@ -151,18 +164,36 @@ def main():
         sys.path.insert(0, str(ROOT))
         runpy.run_path(str(ROOT/'dispatch.py'), run_name='__main__')
         return
-    if a.action in ('library','recall','capture','rules','connections'):
+    if a.action in ('library','recall','capture','rules','connections','validate'):
         import subprocess
         import os
-        profile = Path(os.environ.get('SUPER_AGENCY_PROFILE', Path.home()/'.brain'))
+        profile = Path(os.environ.get('SUPER_AGENCY_PROFILE', Path.home()/'.config'/'super-agency')).resolve()
         if a.action == 'rules':
             print((profile/'HOUSE-RULES.md').read_text('utf-8-sig'))
             return
-        args = {'library':['catalog.py'], 'recall':['brain.py','route'],
-                'capture':['brain.py','capture'], 'connections':['connect.py']}[a.action]
+        if a.action == 'connections':
+            manifest = json.loads((profile/'connections.json').read_text('utf8'))
+            policy = (profile/'HOUSE-RULES.md').read_text('utf-8-sig')
+            fallback = policy.split('## Fallback supplied to agents', 1)[1].split('## Maintenance', 1)[0].strip()
+            if not manifest or not fallback:
+                cli.error('empty manifest or fallback')
+            home = Path.home()
+            for rel in manifest:
+                target = home/rel
+                if not target.is_relative_to(home) or '..' in target.parts or target.resolve()!=target:
+                    cli.error('unsafe connection')
+                if fallback not in target.read_text('utf-8-sig'):
+                    cli.error('stale connection '+rel)
+            print(len(manifest), 'connections verified')
+            return
+        if not profile.is_dir():
+            cli.error('missing private profile')
+        args = {'library':['catalog.py'], 'recall':['knowledge.py','route'],
+                'capture':['knowledge.py','capture'], 'validate':['knowledge.py','check']}[a.action]
         if a.query and a.action != 'connections':
             args.append(a.query)
-        raise SystemExit(subprocess.call([sys.executable,'-I','-B',str(profile/args[0]),*args[1:]]))
+        raise SystemExit(subprocess.call([sys.executable,'-I','-B',str(ROOT/args[0]),*args[1:]],
+                                        env={**os.environ,'SUPER_AGENCY_PROFILE':str(profile)}))
     if a.action == 'compile':
         INDEX.write_text(compile_index(), encoding='utf8', newline='\n')
     elif a.action == 'check':
