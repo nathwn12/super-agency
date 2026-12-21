@@ -16,10 +16,17 @@ def add(key, path, local=False):
         return
     with path.open(encoding='utf-8-sig',errors='replace') as stream:
         head = stream.read(4096)
-    match = re.search(r'(?m)^description:\s*([^\n]+)',head)
+    match = re.search(r'(?m)^description:[ \t]*([^\n]+)',head)
     desc = match[1].strip(" '\"")[:200] if match else ''
-    if desc in ('>-','>','|-','|'):
-        desc = ' '.join(line.strip() for line in re.match(r'(?:[ \t]+[^\n]+\n?)*',head[match.end()+1:])[0].splitlines())[:200]
+    if desc in ('>-','>','|-','|','>+','|+'):
+        parts = []
+        for line in head[match.end():].splitlines():
+            if not line.strip():
+                continue
+            if not line[0].isspace():
+                break
+            parts.append(line.strip())
+        desc = ' '.join(parts)[:200]
     mode = 'auto' if local and re.match(r'\A---\n(?:(?!^---$).)*^mode: auto\n',head,re.M|re.S) else 'manual'
     rows.append([key,desc,mode,path.relative_to(root).as_posix()])
 

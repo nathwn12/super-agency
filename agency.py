@@ -25,7 +25,7 @@ def compile_index():
             body = path.read_text('utf-8-sig')
             header = body.split('---', 2)[1]
             def field(key):
-                value = re.search(r'^'+key+r':[ \t]*(.*(?:\n[ \t]+[^\n]*)*)', header, re.M)
+                value = re.search(r'^'+key+r':[ \t]*(.*(?:\n(?:[ \t]+[^\n]*|(?=\n)))*)', header, re.M)
                 if not value:
                     raise ValueError(str(path))
                 return ' '.join(value[1].strip(" >|-'\"\n").split())
@@ -77,6 +77,10 @@ def route(query):
     return sorted(ranked, key=lambda r: (-r[0], r[1]))[:3]
 
 
+def ambiguous(matches):
+    return len(matches) > 1 and matches[0][0] == matches[1][0]
+
+
 def read_source(path, digest):
     target = ROOT/path
     if target.resolve() != target or not target.is_relative_to(ROOT):
@@ -91,12 +95,18 @@ def brief(text, query, limit=2400):
     q = terms(query)
     lines = []
     heading = ''
-    fenced = False
+    fence = None
+    prose = []
     for i, line in enumerate(text.split('---', 2)[2].splitlines()):
-        if line.startswith(('~~~','```')):
-            fenced = not fenced
-        if fenced:
+        marker = re.match(r'^ {0,3}([~]{3,}|[\x60]{3,})(.*)$', line)
+        if fence:
+            if marker and marker[1].startswith(fence) and not marker[2].strip():
+                fence = None
             continue
+        if marker:
+            fence = marker[1]
+            continue
+        prose.append(line)
         if line.startswith('#'):
             heading = line.lower()
         elif re.match(r'^(?:[-*]|\d+\.) ', line):
@@ -108,7 +118,7 @@ def brief(text, query, limit=2400):
         if len(line)+1 <= limit:
             selected.append((i, line))
             limit -= len(line)+1
-    return '\n'.join(s for _,s in sorted(selected))
+    return '\n'.join(s for _,s in sorted(selected)) or '\n'.join(prose).strip()[:limit]
 
 
 def roster(ready, run, capacity=32):
@@ -135,12 +145,14 @@ def main():
     sys.stdout.reconfigure(encoding='utf8')
     if a.action == 'prepare':
         matches = route(a.query)
+        if a.action != 'route' and ambiguous(matches):
+            cli.error('ambiguous specialist, use exact path: '+', '.join(r[1] for r in matches))
         if not matches:
             cli.error('no specialist matched')
         _, path, name, digest = matches[0]
         text = read_source(path, digest)
         result = dict(path=path, digest=digest[:12], specialist=name,
-                      brief=brief(text, a.query) or text)
+                      brief=brief(text, a.query))
         if a.ready is not None:
             result.update(roster(a.ready, a.run, a.capacity))
         print(json.dumps(result, ensure_ascii=False))
@@ -154,7 +166,9 @@ def main():
             task = json.loads(line)
             matches = route(task)
             result = dict(task=task, paths=[r[1] for r in matches])
-            if matches:
+            if ambiguous(matches):
+                result['error'] = 'ambiguous specialist, use exact path'
+            elif matches:
                 _, path, name, digest = matches[0]
                 result.update(digest=digest[:12], brief=brief(read_source(path, digest), task))
             print(json.dumps(result), flush=True)
@@ -204,6 +218,8 @@ def main():
         print(json.dumps(roster(int(a.query), a.run, a.capacity)))
     else:
         matches = route(a.query)
+        if a.action != 'route' and ambiguous(matches):
+            cli.error('ambiguous specialist, use exact path: '+', '.join(r[1] for r in matches))
         if a.action == 'route':
             print(json.dumps([dict(name=n, path=p, score=s) for s,p,n,_ in matches]))
         else:
@@ -212,7 +228,7 @@ def main():
             _, path, name, digest = matches[0]
             text = read_source(path, digest)
             print(path, digest[:12])
-            print(text if a.action == 'full' else brief(text, a.query) or text)
+            print(text if a.action == 'full' else brief(text, a.query))
 
 
 if __name__ == '__main__':

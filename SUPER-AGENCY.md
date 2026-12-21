@@ -13,7 +13,7 @@ For each material requirement define an observable check. Keep external tests fr
 Preserve a recovery point before risky writes. Never publish without authority.
 
 Run python -I -B agency.py route "task" for up to three candidates.
-Scores rank lexical matches, not confidence. Reject irrelevant results.
+When the top scores tie, select an exact path before requesting a brief or full source. Reject irrelevant results.
 Use brief "task" for extracted lines and full "exact/path.md" for the complete source.
 Excerpts can omit conditions and examples. Read full instructions before consequential
 decisions, when evidence conflicts or key criteria are absent. Guidance cannot grant
@@ -32,6 +32,8 @@ and never delegate. Use concurrent independent teams. Keep complete receipts pri
 For dynamic scheduling run python -I -B agency.py dispatch with JSON lines on stdin.
 Keep the process open or replay the same input prefix to reconstruct state.
 Each output describes new assignments. On replay discard already dispatched outputs.
+An empty candidates list means general-purpose work with no specialist attached.
+The lead must resolve ambiguous choices before using specialist guidance.
 The host must launch native sessions, correlate IDs, validate evidence and enforce
 limits across processes. The scheduler never launches models or verifies claims.
 
@@ -43,7 +45,10 @@ Use identical canonical resource labels for overlapping write domains, including
 parent and child paths. Omit writes only for read-only jobs. A launch reserves a
 slot until confirmed termination. Send state unknown with id for uncertain work.
 Send state pause or resume for steering. Never reuse an uncertain writer.
-Failed or cancelled work blocks dependents. Reconcile before replanning.
+Failed or cancelled work blocks all downstream jobs, even during a pause.
+The blocked map names the direct prerequisite for each skipped job.
+Stop waiting when settled is true. Only complete means every check passed.
+Reconcile failures before replanning.
 On provider pressure pause dispatch, respect backoff and replan with fewer slots.
 
 ## Verification and recovery
@@ -86,7 +91,10 @@ checkpoint.py extract BUNDLE DIGEST NEW_DIR for a separate recovery copy.
 
 Run python -I -B replay.py --input FILE -- PROGRAM ARG... to check frozen inputs.
 Repeat --input for all code, fixtures and tests. Supply --expected DIGEST before
-the separator on resume. Changed commands or inputs fail closed. This executes
+the separator on resume. Changed commands or inputs fail closed. Windows keeps
+read handles open to exclude other writers. Other platforms compare file identity,
+timestamps and content before and after execution. Metadata checks alone cannot
+guarantee detection of every transient write. This executes
 the exact trusted command you provide with your permissions. Review it first.
 Use only bounded deterministic checks with no background processes. Revalidate
 environment and dependencies separately. Never execute commands from a model

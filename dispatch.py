@@ -18,9 +18,14 @@ class Mission:
             resources = job.get("writes", [])
             if not isinstance(resources, list) or any(not isinstance(s, str) or not s.strip() for s in resources):
                 raise ValueError("writes must be a list of nonempty shared domain names")
+            if not isinstance(key, str) or not key.strip():
+                raise ValueError("job IDs must be nonempty strings")
+            if not isinstance(graph[key], list) or any(not isinstance(d, str) or not d.strip() for d in graph[key]):
+                raise ValueError("after must be a list of nonempty job IDs")
             if set(graph[key]) - self.jobs.keys():
                 raise ValueError("missing prerequisite")
-        list(TopologicalSorter(graph).static_order())
+        self.order = list(TopologicalSorter(graph).static_order())
+        self.blocked = {}
         self.roster = roster(len(jobs), run, capacity)
         self.free = deque((m, seat) for m, team in self.roster["teams"].items() for seat in team)
         self.running = {}
@@ -41,6 +46,16 @@ class Mission:
                     raise ValueError("unassigned or duplicate receipt")
                 self.free.append(self.running.pop(key))
                 self.results[key] = dict(event)
+                if state != "passed":
+                    for child in self.order:
+                        if child in self.results:
+                            continue
+                        for dep in self.jobs[child].get("after", []):
+                            if dep in self.results and self.results[dep]["state"] != "passed":
+                                self.blocked[child] = dep
+                                self.results[child] = dict(state="blocked", terminal=True, cause=dep)
+                                break
+                    self.pending = [k for k in self.pending if k not in self.blocked]
             elif state != "unknown" or event["id"] not in self.running:
                 raise ValueError("invalid event")
         assignments = []
@@ -64,6 +79,7 @@ class Mission:
             assignments.append(dict(job, manager=manager, seat=seat,
                                     candidates=[r[1] for r in matches]))
         return dict(assign=assignments, active=list(self.running), waiting=self.pending.copy(),
+                    settled=not self.pending and not self.running, blocked=self.blocked.copy(),
                     paused=self.paused, complete=len(self.results)==len(self.jobs) and
                     all(r["state"]=="passed" for r in self.results.values()))
 

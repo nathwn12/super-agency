@@ -76,3 +76,95 @@ class Integration(unittest.TestCase):
         self.assertEqual(first,continued[:2])
         self.assertEqual(first[-1]['active'],['a'])
         self.assertEqual(continued[-1]['active'],['b'])
+
+    def test_folded(self):
+        p = self.root/'skills'/'sample'/'demo'/'SKILL.md'
+        p.parent.mkdir(parents=True)
+        p.write_text('---\ndescription: >-\n  First line\n\n  second paragraph\nmode: manual\n---\n')
+        self.assertEqual(json.loads(self.cli('library'))[0][1], 'First line second paragraph')
+
+    def test_folded_specialist(self):
+        import agency
+        from unittest.mock import patch
+        (self.root/'divisions.json').write_text('{"divisions":["demo"]}')
+        folder = self.root/'demo'
+        folder.mkdir()
+        (folder/'role.md').write_text('---\nname: Role\ndescription: >-\n  First line\n\n  second paragraph\nmode: manual\n---\n')
+        with patch.object(agency, 'ROOT', self.root):
+            self.assertEqual(json.loads(agency.compile_index())[0][2], 'First line second paragraph')
+
+    def test_transient_write(self):
+        file = self.root/'a.txt'
+        file.write_text('abc')
+        change = "from pathlib import Path;p=Path('a.txt');p.write_text('xyz');p.write_text('abc')"
+        try:
+            result = replay(self.root, ['a.txt'], [sys.executable, '-I', '-B', '-c', change])
+        except ValueError as exc:
+            self.assertIn('changed', str(exc))
+        else:
+            self.assertFalse(result['passed'])
+        self.assertEqual(file.read_text(), 'abc')
+
+    def test_blocked_chain(self):
+        from dispatch import Mission
+        for state in ['failed', 'cancelled']:
+            jobs = [dict(id=k, task='review', check='test', after=deps)
+                    for k, deps in [('c',['b']), ('b',['a']), ('a',[]), ('d',[])]]
+            mission = Mission('test', jobs)
+            mission.advance()
+            mission.advance(dict(state='pause'))
+            out = mission.advance(dict(id='a',state=state,terminal=True,evidence='test'))
+            self.assertEqual(out['blocked'], {'b':'a','c':'b'})
+            self.assertEqual(out['waiting'], [])
+            self.assertFalse(out['settled'])
+            out = mission.advance(dict(id='d',state='passed',terminal=True,evidence='test'))
+            self.assertTrue(out['settled'])
+            self.assertFalse(out['complete'])
+
+    def test_brief_parity(self):
+        from agency import brief
+        text = '---\nname: Example\n---\n' + 'Example prose. '*400
+        self.assertEqual(brief(text, 'example'), text.split('---')[2].strip()[:2400])
+        query = 'backend architect'
+        expected = json.loads(self.cli('prepare', query))['brief']
+        self.assertEqual(json.loads(self.cli('batch', stdin=json.dumps(query)+'\n'))['brief'], expected)
+        self.assertEqual(self.cli('brief', query).split('\n',1)[1].rstrip(), expected.rstrip())
+
+    def test_malformed_dependencies(self):
+        from dispatch import Mission
+        for after in ('10', [''], [1], None):
+            jobs = [dict(id=k, task='review', check='test') for k in ('1','0','10','b')]
+            jobs[-1]['after'] = after
+            with self.assertRaises(ValueError):
+                Mission('probe', jobs)
+
+    def test_mixed_fences(self):
+        from agency import brief
+        marker = chr(96)
+        text = '---\nname: demo\n---\n'+marker*4+'\n~~~\n- hidden\n'+marker*3+'\n- still hidden\n'+marker*4+'\nVisible'
+        self.assertEqual(brief(text,'hidden'), 'Visible')
+
+    def test_ambiguous_selection(self):
+        from agency import ambiguous
+        self.assertTrue(ambiguous([(1000, 'a'), (1000, 'b')]))
+        self.assertFalse(ambiguous([(1000, 'a')]))
+
+    def test_timeout_receipt(self):
+        (self.root/'test.txt').write_text('stable')
+        receipt = replay(self.root, ['test.txt'], [sys.executable, '-I','-B','-c','import time; time.sleep(4)'], timeout=.2)
+        self.assertTrue(receipt['timed_out'])
+        self.assertFalse(receipt['passed'])
+        self.assertIsNone(receipt['exit'])
+
+    def test_actual_lexical_tie(self):
+        rows = json.loads(self.cli('route', 'api'))
+        self.assertEqual(rows[0]['score'], rows[1]['score'])
+        for action in ('prepare','brief','full'):
+            with self.assertRaises(subprocess.CalledProcessError) as exc:
+                subprocess.check_output([sys.executable, '-I', '-B', str(ROOT/'agency.py'), action, 'api'],
+                                        cwd=self.root, env=self.env, stderr=subprocess.STDOUT)
+            self.assertIn(b'ambiguous specialist', exc.exception.output)
+        batch = json.loads(self.cli('batch', stdin='"api"\n'))
+        self.assertNotIn('brief', batch)
+        self.assertEqual(batch['paths'], [r['path'] for r in rows])
+        self.assertEqual(json.loads(self.cli('prepare', rows[1]['path']))['path'], rows[1]['path'])
