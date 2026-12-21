@@ -1,0 +1,79 @@
+"""Single-lead event loop. One JSON object per line. Never starts a provider."""
+from collections import deque
+from graphlib import TopologicalSorter
+import json
+import sys
+from agency import roster, route
+
+
+class Mission:
+    def __init__(self, run, jobs, capacity=32):
+        self.jobs = {job["id"]: job for job in jobs}
+        if not jobs or len(self.jobs) != len(jobs):
+            raise ValueError("empty or duplicate jobs")
+        graph = {key: job.get("after", []) for key, job in self.jobs.items()}
+        for key, job in self.jobs.items():
+            if not key or not job["task"].strip() or not job["check"].strip():
+                raise ValueError("missing task or acceptance check")
+            resources = job.get("writes", [])
+            if not isinstance(resources, list) or any(not isinstance(s, str) or not s.strip() for s in resources):
+                raise ValueError("writes must be a list of nonempty shared domain names")
+            if set(graph[key]) - self.jobs.keys():
+                raise ValueError("missing prerequisite")
+        list(TopologicalSorter(graph).static_order())
+        self.roster = roster(len(jobs), run, capacity)
+        self.free = deque((m, seat) for m, team in self.roster["teams"].items() for seat in team)
+        self.running = {}
+        self.results = {}
+        self.pending = list(self.jobs)
+        self.paused = False
+
+    def advance(self, event=None):
+        if event:
+            state = event["state"]
+            if state in ("pause", "resume"):
+                self.paused = state == "pause"
+            elif state in ("passed", "failed", "cancelled"):
+                key = event["id"]
+                if not event.get("terminal") is True or not str(event.get("evidence") or "").strip():
+                    raise ValueError("require confirmed termination and evidence")
+                if key not in self.running:
+                    raise ValueError("unassigned or duplicate receipt")
+                self.free.append(self.running.pop(key))
+                self.results[key] = dict(event)
+            elif state != "unknown" or event["id"] not in self.running:
+                raise ValueError("invalid event")
+        assignments = []
+        owned = set()
+        for key in self.running:
+            owned.update(self.resources(key))
+        for key in self.pending.copy():
+            if self.paused or not self.free:
+                break
+            job = self.jobs[key]
+            if any(self.results.get(k, {}).get("state") != "passed" for k in job.get("after", [])):
+                continue
+            resources = self.resources(key)
+            if resources & owned:
+                continue
+            matches = route(job["task"])
+            manager, seat = self.free.popleft()
+            self.running[key] = manager, seat
+            self.pending.remove(key)
+            owned.update(resources)
+            assignments.append(dict(job, manager=manager, seat=seat,
+                                    candidates=[r[1] for r in matches]))
+        return dict(assign=assignments, active=list(self.running), waiting=self.pending.copy(),
+                    paused=self.paused, complete=len(self.results)==len(self.jobs) and
+                    all(r["state"]=="passed" for r in self.results.values()))
+
+    def resources(self, key):
+        # Lead supplies canonical, shared write domains. Empty means read-only.
+        return {s.strip().casefold().replace("\\", "/") for s in self.jobs[key].get("writes", [])}
+
+
+if __name__ == "__main__":
+    mission = Mission(**json.loads(input()))
+    print(json.dumps(dict(mission.advance(), roster=mission.roster)), flush=True)
+    for line in sys.stdin:
+        print(json.dumps(mission.advance(json.loads(line))), flush=True)
