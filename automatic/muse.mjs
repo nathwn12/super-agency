@@ -5,7 +5,7 @@ try {
   process.stdin.setEncoding('utf8');
   for await (const chunk of process.stdin) source+=chunk;
   const data=JSON.parse(source);
-  if (!data.parent_session_id && !data.parentSessionId && !data.agent_id && !data.agent_type) {
+  if (!data.parentID && !data.parent_session_id && !data.parentSessionId && !data.agent_id && !data.agent_type) {
     additionalContext=hint(data.prompt,'muse');
   }
 } catch { /* optional guidance must not block a prompt */ }

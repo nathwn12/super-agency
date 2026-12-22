@@ -92,7 +92,7 @@ the latest user message of root sessions only. Other hosts use the
 generic adapter. It reads `{prompt}` JSON on stdin. It writes
 `{additionalContext}` JSON on stdout. Muse and OpenCode are the primary
 supported hosts. Routing uses local pattern
-matching and compiled specialist cards. It makes no network calls, spawns
+matching and a compiled title index. It makes no network calls, spawns
 no subprocesses and sends no telemetry.
 
 Simple lookups receive no hint. Substantial multi-discipline requests
@@ -106,7 +106,23 @@ Stage the adapters with `python -I -B automatic/stage.py muse DEST`,
 `python -I -B automatic/stage.py opencode DEST` or
 `python -I -B automatic/stage.py generic DEST`. DEST must be a dedicated
 `super-agency` plugin directory. Approve the Muse hook after staging.
-Run `node automatic/test-router.mjs` to verify the routing contract.
+Run `node automatic/test-router.mjs` and `node automatic/test-hosts.mjs`
+to verify routing, host adapters and catalog coverage. Regenerate the title
+index with `python -I -B automatic/cards.py` after catalog changes.
+Restage each adapter after updates. Install the Muse directory with
+`muse plugins install DEST --scope user` and approve the reviewed route hook.
+For OpenCode, stage under `~/.config/opencode/plugins/super-agency`.
+
+The router matches explicit titles first. It suggests a team for at least
+three domains or two explicitly independent domains. Sequential work,
+shared-file edits and small fixes stay inline. Each hint carries at most
+ten short checks. Use the full catalog for detailed role instructions.
+These are heuristics. Only the host can launch work.
+
+To compare warm hints, pass the previous automatic directory to
+`node automatic/bench.mjs PREVIOUS`. The five tasks use changing ticket
+numbers. The benchmark reports the median of seven alternating batches,
+including UTF-8 encoding. It excludes host startup and model inference.
 
 ## Recovery
 

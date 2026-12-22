@@ -51,6 +51,19 @@ class Tests(unittest.TestCase):
                 self.assertLessEqual(len(names), c)
                 self.assertEqual(len(set(names)), len(names))
 
+    def test_ready_priority_and_deferred_writer(self):
+        work = jobs(5)
+        work[0]['after'] = ['1', '2']
+        work[1]['writes'] = ['shared']
+        work[3]['writes'] = ['SHARED']
+        m = Mission('ready', work, capacity=4)
+        self.assertEqual(m.advance()['active'], ['1', '2'])
+        self.assertEqual(m.advance(receipt(2))['active'], ['1', '4'])
+        self.assertEqual(m.advance(receipt(1))['active'], ['4', '0'])
+        self.assertEqual(m.advance(receipt(4))['active'], ['0', '3'])
+        self.assertEqual(m.advance(receipt(3))['waiting'], [])
+        self.assertTrue(m.advance(receipt(0))['complete'])
+
     def test_refill(self):
         m = Mission('demo', jobs(70), 33)
         self.assertEqual(len(m.advance()['assign']), 28)

@@ -1,6 +1,7 @@
 """Single-lead event loop. One JSON object per line. Never starts a provider."""
 from collections import deque
 from graphlib import TopologicalSorter
+from heapq import heappop, heappush
 import json
 import sys
 from agency import roster, route
@@ -30,7 +31,18 @@ class Mission:
         self.free = deque((m, seat) for m, team in self.roster["teams"].items() for seat in team)
         self.running = {}
         self.results = {}
-        self.pending = list(self.jobs)
+        # Preserve input priority, but visit only jobs whose prerequisites passed.
+        self.pending = dict.fromkeys(self.jobs)
+        self.priority = {key: i for i, key in enumerate(self.jobs)}
+        self.children = {key: [] for key in self.jobs}
+        self.remaining = {}
+        self.ready = []
+        for key, deps in graph.items():
+            self.remaining[key] = len(deps)
+            if not deps:
+                self.ready.append((self.priority[key], key))
+            for dep in deps:
+                self.children[dep].append(key)
         self.paused = False
 
     def advance(self, event=None):
@@ -46,7 +58,12 @@ class Mission:
                     raise ValueError("unassigned or duplicate receipt")
                 self.free.append(self.running.pop(key))
                 self.results[key] = dict(event)
-                if state != "passed":
+                if state == "passed":
+                    for child in self.children[key]:
+                        self.remaining[child] -= 1
+                        if not self.remaining[child] and child in self.pending:
+                            heappush(self.ready, (self.priority[child], child))
+                else:
                     for child in self.order:
                         if child in self.results:
                             continue
@@ -55,30 +72,32 @@ class Mission:
                                 self.blocked[child] = dep
                                 self.results[child] = dict(state="blocked", terminal=True, cause=dep)
                                 break
-                    self.pending = [k for k in self.pending if k not in self.blocked]
+                    for child in self.blocked:
+                        self.pending.pop(child, None)
             elif state != "unknown" or event["id"] not in self.running:
                 raise ValueError("invalid event")
         assignments = []
         owned = set()
         for key in self.running:
             owned.update(self.resources(key))
-        for key in self.pending.copy():
-            if self.paused or not self.free:
-                break
+        deferred = []
+        while self.ready and not self.paused and self.free:
+            priority, key = heappop(self.ready)
             job = self.jobs[key]
-            if any(self.results.get(k, {}).get("state") != "passed" for k in job.get("after", [])):
-                continue
             resources = self.resources(key)
             if resources & owned:
+                deferred.append((priority, key))
                 continue
             matches = route(job["task"])
             manager, seat = self.free.popleft()
             self.running[key] = manager, seat
-            self.pending.remove(key)
+            del self.pending[key]
             owned.update(resources)
             assignments.append(dict(job, manager=manager, seat=seat,
                                     candidates=[r[1] for r in matches]))
-        return dict(assign=assignments, active=list(self.running), waiting=self.pending.copy(),
+        for item in deferred:
+            heappush(self.ready, item)
+        return dict(assign=assignments, active=list(self.running), waiting=list(self.pending),
                     settled=not self.pending and not self.running, blocked=self.blocked.copy(),
                     paused=self.paused, complete=len(self.results)==len(self.jobs) and
                     all(r["state"]=="passed" for r in self.results.values()))
