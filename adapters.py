@@ -7,6 +7,8 @@ HOSTS = {
     'muse': 'Use Muse native manager then general-purpose for authorized fleets. Keep Ember 1.1 MAX throughout. Count the lead and all reservations against 32.',
     'opencode': 'Use ALPHA then BETA then DELTA for authorized fleets. Respect dispatch permissions and the chosen model variant. Count the lead and all reservations against 32.',
     'generic': 'Use host-native delegation only if available and authorized. Count the lead and all reservations against the confirmed limit, at most 32 by default.',
+    'codex': 'Use Codex native custom agents (TOML files in ~/.codex/agents/) for authorized fleets. Merge this block into AGENTS.md; Codex has no prompt hook. Count the lead and all reservations against the confirmed limit, at most 32 by default.',
+    'claude': 'Use Claude native subagents via Task tools for authorized fleets. Count the lead and all reservations against the confirmed limit, at most 32 by default.',
 }
 
 

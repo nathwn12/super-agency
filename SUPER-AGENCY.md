@@ -64,7 +64,8 @@ Report changed scope, observed results, gaps and retained paths. Remove owned sc
 ## Adapters and private data
 
 Generate a native instruction block with python -I -B adapters.py muse,
-adapters.py opencode or adapters.py generic. Supply --entry for a different
+adapters.py opencode, adapters.py claude, adapters.py codex or
+adapters.py generic. Supply --entry for a different
 checkout. Merge the block into the host's global AGENTS.md without changing
 other permissions or model selection. Native roles must already be available.
 No model SDK, hosted service or automatic delegation is required.
@@ -102,9 +103,23 @@ inline. An explicit no-delegation request downgrades guidance to inline
 mode. The hint grants no authority. Host workspace trust, permissions and
 user limits still decide what may run.
 
+### Certified first-party hosts
+
+Claude Code, Codex, Muse and OpenCode are the certified first-party
+hosts. Other hosts use the generic adapter. Each certified host still
+needs its own reviewed install step. Certification grants no permission
+and picks no model.
+
 Stage the adapters with `python -I -B automatic/stage.py muse DEST`,
-`python -I -B automatic/stage.py opencode DEST` or
-`python -I -B automatic/stage.py generic DEST`. DEST must be a dedicated
+`python -I -B automatic/stage.py opencode DEST`,
+`python -I -B automatic/stage.py claude DEST` or
+`python -I -B automatic/stage.py generic DEST`. The Claude form needs
+Node. It writes `.claude-plugin/plugin.json` and a `UserPromptSubmit`
+command hook in `hooks/hooks.json`. Codex uses no stage.py host and no
+hook. Merge the block from `python -I -B adapters.py codex` into
+`AGENTS.md`. Use the TOML agents in `integrations/codex/README.md` for
+named specialists.
+DEST must be a dedicated
 `super-agency` plugin directory. Approve the Muse hook after staging.
 Run `node automatic/test-router.mjs` and `node automatic/test-hosts.mjs`
 to verify routing, host adapters and catalog coverage. Regenerate the title
@@ -123,6 +138,17 @@ To compare warm hints, pass the previous automatic directory to
 `node automatic/bench.mjs PREVIOUS`. The five tasks use changing ticket
 numbers. The benchmark reports the median of seven alternating batches,
 including UTF-8 encoding. It excludes host startup and model inference.
+
+### Work with tinypowers
+
+Super Agency names the specialist. Tinypowers names the workflow.
+Super Agency answers who. Tinypowers answers how. Both stay silent on
+simple prompts. Both stay silent on negative prompts. A simple prompt
+is a lookup, a definition, or a one-line fix. A negative prompt refuses
+delegation or routing. On an explicit no-delegation request, both
+downgrade to inline work. Keep the combined hint to ten short checks at
+most. Neither hint grants authority. Host permission and user limits
+still decide what may run.
 
 ## Recovery
 

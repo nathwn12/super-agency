@@ -228,6 +228,12 @@
   "f01fc2e817071c4ae10f14b49f0c4866a802f5bf3d8901d3ad0ab68cf61f2743"
  ],
  [
+  "engineering/engineering-fea-abaqus-engineer.md",
+  "FEA & Abaqus Engineer",
+  "Finite element analysis engineer specializing in Abaqus (Standard/Explicit) — model build, Python (Abaqus CAE) scripting, mesh convergence, nonlinear material/contact, and V&V against analytical or experimental data",
+  "524653b244c7434c2acf281029b33bde7336e2c0d50c293f0483b3326cbd4c22"
+ ],
+ [
   "engineering/engineering-feishu-integration-developer.md",
   "Feishu Integration Developer",
   "Full-stack integration expert specializing in the Feishu (Lark) Open Platform — proficient in Feishu bots, mini programs, approval workflows, Bitable (multidimensional spreadsheets), interactive message cards, Webhooks, SSO authentication, and workflow automation, building enterprise-grade collaboration and automation solutions within the Feishu ecosystem.",
@@ -975,7 +981,7 @@
   "paid-media/paid-media-creative-strategist.md",
   "Ad Creative Strategist",
   "Paid media creative specialist focused on ad copywriting, RSA optimization, asset group design, and creative testing frameworks across Google, Meta, Microsoft, and programmatic platforms. Bridges the gap between performance data and persuasive messaging.",
-  "a24a303228178eb23d514fee63831cf7e1a3d7e5276c54ce5b58dce566700c41"
+  "fed043a0bdd2b2baecffc8d8a1a649944641bbc6779735936ef17ceb37a955ef"
  ],
  [
   "paid-media/paid-media-paid-social-strategist.md",

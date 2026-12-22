@@ -6,7 +6,7 @@ import shutil
 
 src = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('host', choices=['muse', 'opencode', 'generic'])
+parser.add_argument('host', choices=['muse', 'opencode', 'claude', 'generic'])
 parser.add_argument('destination', type=Path)
 args = parser.parse_args()
 dest = args.destination.absolute()
@@ -33,6 +33,21 @@ if args.host=='muse':
 elif args.host=='opencode':
     shutil.copyfile(src/'opencode.mjs',dest/'index.js')
     (dest/'package.json').write_text(json.dumps(dict(name='super-agency',version='1.0.0',type='module',private=True))+'\n',encoding='utf8')
+elif args.host=='claude':
+    node = shutil.which('node')
+    if not node:
+        parser.error('Node required for the Claude hook')
+    shutil.copyfile(src/'claude.mjs',dest/'claude.mjs')
+    manifest = dest/'.claude-plugin'
+    manifest.mkdir(exist_ok=True)
+    data=dict(name='super-agency',version='1.0.0',
+              description='Select local specialist guidance for each request')
+    (manifest/'plugin.json').write_text(json.dumps(data,indent=2)+'\n',encoding='utf8')
+    hooks = dest/'hooks'
+    hooks.mkdir(exist_ok=True)
+    hook=dict(type='command',command=f'"{node}" "${{CLAUDE_PLUGIN_ROOT}}/claude.mjs"',timeout=10)
+    payload=dict(hooks=dict(UserPromptSubmit=[dict(matcher='',hooks=[hook])]))
+    (hooks/'hooks.json').write_text(json.dumps(payload,indent=2)+'\n',encoding='utf8')
 else:
     shutil.copyfile(src/'generic.mjs',dest/'generic.mjs')
 print(dest)

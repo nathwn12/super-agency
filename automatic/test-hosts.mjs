@@ -49,4 +49,28 @@ const legacy=await plugin.server();
 const parts=[{type:'text',text:prompt}];
 await legacy['experimental.chat.messages.transform']({}, {messages:[{info:{role:'user'},parts}]});
 assert.ok(parts[0].text.startsWith(marker));
-console.log('PASS',roles.length,'titles, opt-outs, scope, Muse, generic, OpenCode v1/v2');
+// Claude payload contract: silent unless routed; child/agent_type stays silent.
+const runClaude=(data)=>spawnSync(process.execPath,[fileURLToPath(new URL('./claude.mjs',import.meta.url))],
+  {input:JSON.stringify(data),encoding:'utf8'});
+for(const routed of ['Review API and SEO.',prompt]){
+  const child=runClaude({prompt:routed});
+  assert.equal(child.status,0);
+  const ctx=JSON.parse(child.stdout).hookSpecificOutput?.additionalContext;
+  assert.equal(ctx,hint(routed,'claude'));
+  assert.ok(ctx.startsWith(marker+' '+select(routed).mode),routed);
+}
+for(const data of [{prompt:'Hi'},{prompt:'What is SEO?'},{prompt:'Do not use Super Agency.'},
+  {prompt:'Do not use Super Agency. '+prompt},{prompt,parentID:'child'},{prompt,agent_type:'worker'}]){
+  const child=runClaude(data);
+  assert.equal(child.status,0);
+  assert.equal(child.stdout,'',JSON.stringify(data).slice(0,60));
+}
+for(const suffix of ['No subagents.','Never delegate.','Do not run any background workers.']){
+  const inlinePrompt=prompt+' '+suffix;
+  const child=runClaude({prompt:inlinePrompt});
+  assert.equal(child.status,0);
+  const ctx=JSON.parse(child.stdout).hookSpecificOutput?.additionalContext;
+  assert.equal(ctx,hint(inlinePrompt,'claude'));
+  assert.ok(ctx.includes(marker+' inline')&&ctx.includes('Do not spawn.')&&!ctx.includes('ready work'),suffix);
+}
+console.log('PASS',roles.length,'titles, opt-outs, scope, Muse, generic, OpenCode v1/v2, Claude');
