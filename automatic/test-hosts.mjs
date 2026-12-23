@@ -28,6 +28,10 @@ for(const host of ['muse','generic']){
       {input:JSON.stringify(data),encoding:'utf8'});
     assert.equal(child.status,0);
     const out=JSON.parse(child.stdout);
+    if(host==='muse' && data.prompt===prompt && !data.parentID && !data.agent_type){
+      assert.match(out.hookSpecificOutput.additionalContext,/team .*sa-work/);
+      continue;
+    }
     assert.equal((out.hookSpecificOutput??out).additionalContext,
       data.parentID||data.agent_type?'':hint(data.prompt,host));
   }

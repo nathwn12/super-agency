@@ -11,14 +11,18 @@ On this installation, auto selection and native delegation were already enabled.
 Install the staged Muse adapter as described in SUPER-AGENCY.md. From the Super Agency checkout run:
 
 ```sh
+muse workflows save sa-work --from automatic/sa-work.js --scope user
 muse workflows save sa-plan --from automatic/sa-plan.js --scope user
 muse workflows list
 ```
 
 Restart the session. Check the user entry is selected. A project can shadow it.
-The hook checks the user file digest before suggesting the workflow for staged team tasks.
-If a project entry shadows the user version, skip it. Use inline planning when authorization,
-workspace trust, the workflow tool or a free seat is missing.
+The hook requests sa-work for teams and independent deliverables after checking the user script digest.
+The model must issue Workflow. Check actual child receipts before claiming dispatch.
+If shadowed, untrusted, unavailable or short on seats, report the blocker. Never silently substitute inline work.
+Supply independent jobs with id, task and optional exclusive workspace-relative writes plus reserved seats.
+Use read-only results for shared files. The lead integrates and verifies before scheduling dependent work.
+The 32-seat budget includes the lead. Native concurrency can be lower. sa-plan is optional advice only.
 
 Ask Muse to review the next wave with sa-plan. Supply a jobs array with unique id strings,
 optional after IDs, canonical writes domains shared across jobs and state pending, running, failed or passed.

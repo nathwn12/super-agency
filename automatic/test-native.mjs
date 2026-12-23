@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import plugin from './opencode.mjs';
 const source=name=>readFileSync(new URL(name,import.meta.url),'utf8').replace(/\r\n/g,'\n');
 const script=source('./sa-plan.js');
-assert.ok(source('./muse.mjs').includes(createHash('sha256').update(script).digest('hex')));
+assert.ok(source('./muse.mjs').includes(createHash('sha256').update(source('./sa-work.js')).digest('hex')));
 const AsyncFunction=Object.getPrototypeOf(async()=>{}).constructor;
 const run=new AsyncFunction('args','phase','budget','agent',script);
 const jobs=[{id:'a',writes:['UI']},{id:'b',writes:['ui']},{id:'c',after:['a']},{id:'d'}];
@@ -43,3 +43,28 @@ await hooks.compaction(event);
 assert.equal(event.system.length,1);
 assert.equal(event.messages[0].content.length,1);
 console.log('PASS native workflow scheduling, admission, command, tool and compaction');
+
+const {museWork}=await import('./router.mjs');
+for(const request of ['Have a 4-max team handle everything','Give me 10 unique ultra-distinct designs','do not do this inline, use workflow now for development','now design 11 to 20','Give me 10 unique designs, two seats besides yourself']){
+  assert.ok(museWork(request),request);
+  for(const limit of ['No subagents','Do not use workflows','Work solo','No delegation'])
+    assert.ok(!museWork(request+'. '+limit),limit);
+}
+const execute=new AsyncFunction('args','phase','agent',source('./sa-work.js'));
+const pair=[{id:'a',task:'first',writes:['ui']},{id:'b',task:'second',writes:['UI/index.js']}];
+let started=0;
+const worker=async ({model,effort})=>{
+  assert.equal(model,'muse-ember-1.1');
+  assert.equal(effort,'max');
+  started++;
+  await Promise.resolve();
+  assert.equal(started,2);
+  return {text:'done'};
+};
+await assert.rejects(execute({jobs:pair},()=>{},worker));
+pair[1].writes=[];
+await assert.rejects(execute({jobs:pair,reserved:30},()=>{},worker));
+assert.equal(started,0);
+assert.equal((await execute({jobs:pair},()=>{},worker)).results.length,2);
+await assert.rejects(execute({jobs:pair},()=>{},async()=>({error:'failed'})));
+console.log('PASS Muse dispatch, opt-outs, ownership, concurrency and failure handling');
