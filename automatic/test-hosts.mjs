@@ -29,7 +29,7 @@ for(const host of ['muse','generic']){
     assert.equal(child.status,0);
     const out=JSON.parse(child.stdout);
     if(host==='muse' && data.prompt===prompt && !data.parentID && !data.agent_type){
-      assert.match(out.hookSpecificOutput.additionalContext,/team .*sa-work/);
+      assert.match(out.hookSpecificOutput.additionalContext,/team Use native manager only/);
       continue;
     }
     assert.equal((out.hookSpecificOutput??out).additionalContext,
