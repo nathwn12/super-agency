@@ -61,6 +61,20 @@ after interruptions and before delivery. One writer integrates. Repair only fail
 slices with bounded retries. Never treat a model's approval as independent evidence.
 Report changed scope, observed results, gaps and retained paths. Remove owned scratch.
 
+### Durable dispatch runs
+
+`dispatch.py --store PATH` persists each run in SQLite (stdlib only): an
+append-only event stream plus a checkpoint snapshot keyed by run ID. A
+later process resubmitting the same payload restores the mission, reports
+`resumed: true`, and continues. Foreign store formats are refused.
+Optional per-job contracts: `requires_approval` parks a job until an
+`approved`/`rejected` event with evidence; `retry` is `never`,
+`read_only`, or `idempotent` and governs `unknown` outcomes (never parks
+in `uncertain` until an `uncertain_resolved` human verdict; the other two
+requeue and record under `retried`); `budget` (`calls`/`tokens`) is
+charged from receipt `usage` and converts an over-budget pass to a
+`budget_exceeded` failure. Jobs without these fields keep legacy behavior.
+
 ## Adapters and private data
 
 Generate a native instruction block with python -I -B adapters.py muse,
