@@ -191,3 +191,40 @@ For multiple specialist requests use python -I -B agency.py batch once.
 Send one JSON-encoded task string per line. Read one JSON response per line.
 Each result gives candidate paths and the top excerpt when available.
 Choose by relevance before sending any excerpt to a worker.
+
+## Quality gate
+
+A short phrase is useful when it changes a decision. Each row in
+[the glossary](automatic/glossary.json) names a quality, literal triggers,
+a concrete failure and a check. The design draws on
+[quality-lenses](https://github.com/qa-aman/claude-skills/tree/4f60135e1d156db38a92e61f5d59390d8bf1a592/skills/shared/quality-lenses).
+The entries and executable gate are original. Review checks in context.
+For example, use a race test for competing edits and a counterfactual
+for a causal claim. A planning answer should describe required tests
+and mark them pending.
+
+Muse, OpenCode, Claude and generic prompt adapters select up to five
+checks locally. Codex uses the generated instructions. Automatic hints
+are advisory. Use the CLI for a blocking exit code. Run from the project
+under test and supply the absolute path to automatic/gate.mjs.
+
+- With no arguments, pipe a task as text to see failures and checks.
+- For `list`, use empty stdin to print all entries.
+- For `plan`, send JSON such as
+  `{"task":"Build a payment webhook","files":["src/webhook.js"]}`.
+  Include relevant tests and implementation files. Save the returned digest.
+- For `verify`, send the same task and files, that digest and a receipts object.
+  Each contract ID needs its own entry with `passed` (boolean), `digest`
+  and `evidence` (observed result). Missing, failed or stale results exit
+  nonzero. Independently replay the checks. Receipts alone cannot prove
+  a test ran. After repairs, re-plan on the changed files and rerun.
+- `verify --learn` remembers IDs of evidenced failures for priority on
+  future matching work. `teach` accepts a reviewed literal alias such as
+  `{"alias":"purchase flow","id":"idempotency"}`. These are explicit
+  writes to ~/.config/super-agency/quality.json. Only use generic phrases.
+  Never pass secrets or raw logs. Malformed profiles fall back to built-ins.
+  Extend the reviewed glossary for new concepts. Restage adapters after edits.
+
+Run `node automatic/test-quality.mjs` with scratch space configured.
+Run `node automatic/bench-quality.mjs` to compare warm indexed selection
+with a linear scan of the same rules. This excludes startup and inference.

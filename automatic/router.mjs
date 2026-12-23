@@ -1,3 +1,4 @@
+import {quality,gate} from './quality.mjs';
 // Local routing only. No network, subprocess, telemetry or permission changes.
 import { readFileSync } from 'node:fs';
 
@@ -55,7 +56,7 @@ function refusesDelegation(text) {
     /\b(?:inline|solo|alone|yourself|on your own|directly only|work independently|single agent|one agent|no tools|no shell|no commands|zero agents|0 agents|delegation (?:off|disabled|forbidden))\b/.test(text);
 }
 
-export function select(prompt) {
+function normalize(prompt) {
   if (typeof prompt !== 'string' || !prompt.trim() || prompt.includes(marker) ||
       /^(?:You are a single Muse worker managed by |\/(?:help|exit|clear)\b)/i.test(prompt.trim())) return;
   const raw = prompt.toLowerCase();
@@ -65,6 +66,15 @@ export function select(prompt) {
   if (!text || /\b(?:no|skip|disable|without|dont use|do not use|avoid) (?:the )?(?:super agency|routing|specialists?|experts?)\b/.test(text)) return;
   if (/^(?:what (?:is|are|does)|define|translate|summarize|rewrite|rephrase|format|spell|rename|explain|print|echo|count|list files|reply|say)\b/.test(text) &&
       !/\b(?:build|implement|design|plan|audit|migrate|debug|ship|deploy|create|fix)\b/.test(text)) return;
+  return {text,raw};
+}
+
+export function select(prompt) {
+  const input=normalize(prompt);
+  if(input) return pick(input);
+}
+
+function pick({text,raw}) {
   const substantial = /\b(?:prepare|evaluate|validate|compare|use|consult|plan|build|make|design|develop|implement|create|optimize|fix|review|audit|test|debug|investigate|launch|migrat\w*|upgrade|deliver|ship|deploy|refactor|architect|analyze|improve|assess|rebuild|strategy|roadmap|troubleshoot|redesign|expert|specialist)\b/.test(text);
   const cards=catalog();
   const hits=new Set();
@@ -84,10 +94,18 @@ export function select(prompt) {
 }
 
 export function hint(prompt,host) {
-  const choice=select(prompt);
-  if (!choice) return '';
+  const input=normalize(prompt);
+  if (!input) return '';
+  const choice=pick(input);
+  const proof=gate(quality(input.text));
+  if (!choice) return proof ? marker+' inline Do not spawn. '+proof : '';
   const {roles,mode}=choice;
   const lane = host==='muse' ? 'manager' : host==='opencode' ? 'oc_dispatch' : 'native team';
   const guide = mode==='team' ? 'If allowed: '+lane+' ready work; verify.' : 'Do not spawn.';
-  return marker+' '+mode+' '+guide+' Check '+roles.map(name=>checks.get(name)??name).join(', ');
+  return marker+' '+mode+' '+guide+' Check '+roles.map(name=>checks.get(name)??name).join(', ')+(proof?'\n'+proof:'');
+}
+
+export function requirements(prompt,state) {
+  const input=normalize(prompt);
+  return input ? quality(input.text,state) : [];
 }

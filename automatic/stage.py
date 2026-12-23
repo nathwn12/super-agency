@@ -15,7 +15,7 @@ if dest.resolve() != dest or dest.name != 'super-agency' or dest == src.parent:
 if dest.exists() and any(dest.iterdir()) and not (dest/'router.mjs').exists():
     parser.error('refusing to overwrite a different plugin')
 dest.mkdir(parents=True,exist_ok=True)
-for name in ('router.mjs','specialists.json'):
+for name in ('glossary.json','quality.mjs','specialists.json','router.mjs'):
     shutil.copyfile(src/name,dest/name)
 if args.host=='muse':
     node = shutil.which('node')
