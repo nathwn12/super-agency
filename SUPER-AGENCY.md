@@ -228,3 +228,5 @@ under test and supply the absolute path to automatic/gate.mjs.
 Run `node automatic/test-quality.mjs` with scratch space configured.
 Run `node automatic/bench-quality.mjs` to compare warm indexed selection
 with a linear scan of the same rules. This excludes startup and inference.
+
+See [native host integrations](automatic/native.md) for Muse workflow setup, OpenCode commands, and the documentation audit.

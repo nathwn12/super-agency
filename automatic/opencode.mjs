@@ -1,9 +1,9 @@
-import {hint,marker} from './router.mjs';
+import {hint,marker,requirements,select} from './router.mjs';
 
 // Session ancestry is immutable. Store only IDs and flags, never prompt text.
 function handler(getSession) {
   const children=new Map();
-  return async event=>{
+  return async (event,kind)=>{
     try {
       if (event.parentID || !Array.isArray(event.messages)) return;
       const user=event.messages.findLast(m=>(m.role??m.info?.role)==='user');
@@ -23,6 +23,11 @@ function handler(getSession) {
         }
         if (children.get(id)) return;
       }
+      if(kind==='compaction' && Array.isArray(event.system)){
+        const note=marker+' Preserve active constraints, verified outcomes, remaining checks and outstanding worker IDs. Do not dispatch during summarization.';
+        if(!event.system.some(part=>part.text===note)) event.system.push({type:'text',text:note});
+        return;
+      }
       parts.unshift({type:'text',text});
     } catch { /* optional guidance cannot block the host */ }
   };
@@ -36,10 +41,30 @@ export const SuperAgencyPlugin=async ({client}={})=>{
 export default {
   id:'super-agency',server:SuperAgencyPlugin,
   async setup(ctx) {
+    if (ctx.command?.transform && ctx.session?.prompt) {
+      await ctx.command.transform(editor=>editor.add({
+        name:'sa-check',description:'Preview relevant quality checks without executing work',
+        execute:async ({sessionID,prompt,delivery})=>{
+          const task=prompt.text??'';
+          const checks=requirements(task);
+          const body=checks.length ? JSON.stringify(checks) : 'No matching checks. Ask for a more specific task.';
+          await ctx.session.prompt({...prompt,sessionID,delivery,
+            text:marker+' inline. No tools or delegation. Show the following proposed checks and failure modes. Mark all unverified. Do not perform the task. '+body});
+        }
+      }));
+    }
+    if (ctx.tool?.transform) {
+      await ctx.tool.transform(editor=>editor.add({
+        name:'sa_quality',description:'Look up Super Agency specialist roles and failure checks for a task. Read-only. No dispatch.',
+        input:{type:'object',properties:{task:{type:'string'}},required:['task'],additionalProperties:false},
+        options:{codemode:true},
+        execute:async ({task})=>({content:JSON.stringify({roles:select(task)?.roles??[],checks:requirements(task)})})
+      }));
+    }
     if (!ctx.session?.hook) return;
     const apply=handler(ctx.session.get && (sessionID=>ctx.session.get({sessionID})));
     for (const name of ['context','compaction','generate']) {
-      await ctx.session.hook(name,apply);
+      await ctx.session.hook(name,event=>apply(event,name));
     }
   }
 };
