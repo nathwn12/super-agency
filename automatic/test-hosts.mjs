@@ -56,6 +56,13 @@ assert.ok(parts[0].text.startsWith(marker));
 const museContext=data=>JSON.parse(spawnSync(process.execPath,[fileURLToPath(new URL('./muse.mjs',import.meta.url))],
   {input:JSON.stringify(data),encoding:'utf8'}).stdout).hookSpecificOutput.additionalContext;
 const restore='restore all work now. make no mistakes. parallelize.';
+for(const prompt of ['Run independent audits','Start two teams','Run parallel reviews']){
+  const note=museContext({prompt});
+  assert.match(note,/team Use native manager only/);
+  assert.match(note,/timeout_ms=10000/);
+  assert.match(note,/first evidence/);
+  assert.match(note,/Only address direct children/);
+}
 assert.match(museContext({prompt:restore}),/team Use native manager only.*Discard those steps/);
 assert.doesNotMatch(museContext({prompt:'Parallelize the inner loop'}),/team Use native/);
 assert.match(museContext({prompt:'Continue from here'}),/Discard those steps/);

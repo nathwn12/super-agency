@@ -64,10 +64,11 @@ export function museWork(prompt) {
   if(refusesDelegation(t)||refusesDelegation(clean(input.raw.replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ')))||
     /\b(?:no|without|avoid|skip|disable|dont use|do not use|never use|dont run|do not run|never run|never) (?:a |the |any )?managers?\b|\b(?:sequentially|one at a time|serially|single writer)\b/.test(t))return false;
   return /\b(?:parallelize|parallelise|run in parallel|work in parallel)(?: (?:the work|this|it|now|please))?$/.test(t) ||
-    pick(input)?.mode==='team' ||
     /\b(?:use|run|launch|invoke|spawn|dispatch|start|have|assign|with) (?:\w+ ){0,4}(?:managers?|sub ?agents?|teams?|workers?|reviewers?)\b/.test(t) ||
     /\b(?:[2-9]|\d{2,}|two|three|four|five|ten|multiple|several) (?:\w+ ){0,5}(?:designs|variants|mockups|prototypes|implementations|reviews|workstreams|concepts|alternatives)\b/.test(t) ||
-    /\b(?:design|build|create|generate) \d+ (?:through|to) \d+\b/.test(t);
+    /\b(?:design|build|create|generate) \d+ (?:through|to) \d+\b/.test(t) ||
+    /\b(?:parallel|independent) (?:reviews|audits|investigations|tasks|workstreams|checks|teams)\b/.test(t) ||
+    pick(input)?.mode==='team';
 }
 
 function normalize(prompt) {
