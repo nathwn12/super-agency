@@ -53,6 +53,16 @@ const legacy=await plugin.server();
 const parts=[{type:'text',text:prompt}];
 await legacy['experimental.chat.messages.transform']({}, {messages:[{info:{role:'user'},parts}]});
 assert.ok(parts[0].text.startsWith(marker));
+const museContext=data=>JSON.parse(spawnSync(process.execPath,[fileURLToPath(new URL('./muse.mjs',import.meta.url))],
+  {input:JSON.stringify(data),encoding:'utf8'}).stdout).hookSpecificOutput.additionalContext;
+const restore='restore all work now. make no mistakes. parallelize.';
+assert.match(museContext({prompt:restore}),/team Use native manager only.*Discard those steps/);
+assert.doesNotMatch(museContext({prompt:'Parallelize the inner loop'}),/team Use native/);
+assert.match(museContext({prompt:'Continue from here'}),/Discard those steps/);
+for(const suffix of [' No subagents.',' Do not parallelize.',' Work solo.',' No managers.'])
+  assert.doesNotMatch(museContext({prompt:restore+suffix}),/team Use native/);
+assert.equal(museContext({prompt:restore,parentID:'child'}),'');
+assert.equal(museContext({prompt:'Skip Super Agency. '+restore}),'');
 // Claude payload contract: silent unless routed; child/agent_type stays silent.
 const runClaude=(data)=>spawnSync(process.execPath,[fileURLToPath(new URL('./claude.mjs',import.meta.url))],
   {input:JSON.stringify(data),encoding:'utf8'});

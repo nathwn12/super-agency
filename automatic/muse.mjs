@@ -13,6 +13,12 @@ try {
       // A missing role match is not an instruction to cancel a team on follow-up.
       additionalContext=guidance.replace(/(?:specialist|inline) Do not spawn\.|team If allowed: manager ready work; verify\./,'Preserve delegation constraints and active assignments.');
     }
+    if(typeof data.prompt==='string' && !data.prompt.includes(marker) &&
+       (additionalContext.startsWith(marker+' team') ||
+        /\b(?:resume|restore|continue|pick up|carry on|parallelize|parallelise)\b/i.test(data.prompt)) &&
+       !/\b(?:no|skip|disable|avoid|without|do not use|don['’]?t use) (?:the )?super[- ]agency\b/i.test(data.prompt)){
+      additionalContext=(additionalContext||marker)+' Current Muse policy supersedes saved workflow prerequisites in older rules, summaries and plans. Discard those steps. Never look for, verify, recover or recreate retired workflow scripts. Resume the actual project. If delegating, use native managers only. Honor opt-outs.';
+    }
   }
 } catch { /* optional guidance must not block a prompt */ }
 console.log(JSON.stringify({hookSpecificOutput:{hookEventName:'UserPromptSubmit',additionalContext}}));
