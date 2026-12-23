@@ -5,7 +5,12 @@ The common router selects checks locally. Neither adapter grants access, changes
 
 ## Muse Code
 
-Use native manager only for independent teams. Managers spawn general-purpose workers. Lead Ember 1.1 MAX, all children HIGH. Never use Workflow. Count the lead and all reservations against 32. Keep subagent delegation automatic and workflow triggers explicit. For repeated HTTP 400 on long sessions, use /compact in the original interactive session and verify recall before resuming.
+Install and approve both plugin hooks, super-agency:hook:route and super-agency:hook:guard.
+The PreToolUse guard permits implementation tools only for identified general-purpose workers.
+Leads and managers can inspect files, search, track tasks and coordinate. Delegate shell, edits and external actions.
+A delegation opt-out leaves implementation blocked. The guard depends on Muse emitting the hook and honoring exit code 2.
+
+Use a native manager for every implementation task. Managers spawn general-purpose workers. Lead Ember 1.1 MAX, all children HIGH. Never use Workflow. Count the lead and all reservations against 32. Keep subagent delegation automatic and workflow triggers explicit. For repeated HTTP 400 on long sessions, use /compact in the original interactive session and verify recall before resuming.
 
 ## OpenCode V2
 

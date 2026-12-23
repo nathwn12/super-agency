@@ -139,7 +139,7 @@ Run `node automatic/test-router.mjs` and `node automatic/test-hosts.mjs`
 to verify routing, host adapters and catalog coverage. Regenerate the title
 index with `python -I -B automatic/cards.py` after catalog changes.
 Restage each adapter after updates. Install the Muse directory with
-`muse plugins install DEST --scope user` and approve the reviewed route hook.
+`muse plugins install DEST --scope user` and approve the reviewed route and guard hooks.
 For OpenCode, stage under `~/.config/opencode/plugins/super-agency`.
 
 The router matches explicit titles first. It suggests a team for at least

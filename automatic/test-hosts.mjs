@@ -28,7 +28,8 @@ for(const host of ['muse','generic']){
       {input:JSON.stringify(data),encoding:'utf8'});
     assert.equal(child.status,0);
     const out=JSON.parse(child.stdout);
-    if(host==='muse' && data.prompt===prompt && !data.parentID && !data.agent_type){
+    if(host==='muse' && !data.parentID && !data.agent_type){
+      if(data.prompt==='Hi'){ assert.match(out.hookSpecificOutput.additionalContext,/questions answer directly/); continue; }
       assert.match(out.hookSpecificOutput.additionalContext,/team Use native manager only/);
       continue;
     }
@@ -95,3 +96,24 @@ for(const suffix of ['No subagents.','Never delegate.','Do not run any backgroun
   assert.ok(ctx.includes(marker+' inline')&&ctx.includes('Do not spawn.')&&!ctx.includes('ready work'),suffix);
 }
 console.log('PASS',roles.length,'titles, opt-outs, scope, Muse, generic, OpenCode v1/v2, Claude');
+
+const checkGuard=(payload,status)=>{
+  const r=spawnSync(process.execPath,[fileURLToPath(new URL('./guard.mjs',import.meta.url))],
+    {input:JSON.stringify(payload),encoding:'utf8'});
+  assert.equal(r.status,status,JSON.stringify(payload));
+};
+const manager={agent_type:'manager',agent_id:'mgr'};
+const leaf={agent_type:'general-purpose',agent_id:'worker'};
+for(const tool_name of ['write_file','edit_file','powershell','powershell_input','mcp__external__write','unknown']){
+  for(const role of [{},manager,{agent_type:'general-purpose'}])checkGuard({...role,tool_name},2);
+  checkGuard({...leaf,tool_name},0);
+}
+for(const who of [{},manager,leaf]){
+  checkGuard({...who,tool_name:'read_file'},0);
+  checkGuard({...who,tool_name:'workflow'},2);
+  for(const role of ['manager','general-purpose']){
+    checkGuard({...who,tool_name:'subagent_spawn',tool_input:{role}},
+      who===leaf||role!==(who===manager?'general-purpose':'manager')?2:0);
+  }
+}
+console.log('PASS Muse role guard');

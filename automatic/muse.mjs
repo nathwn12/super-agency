@@ -13,6 +13,8 @@ try {
       // A missing role match is not an instruction to cancel a team on follow-up.
       additionalContext=guidance.replace(/(?:specialist|inline) Do not spawn\.|team If allowed: manager ready work; verify\./,'Preserve delegation constraints and active assignments.');
     }
+    if(typeof data.prompt==='string' && data.prompt.trim() && !additionalContext.startsWith(marker+' team') && !data.prompt.includes(marker) && !/\b(?:skip|no|disable|without|avoid|do not use) super[- ]agency\b/i.test(data.prompt))
+      additionalContext=(additionalContext||marker)+' For changes, spawn a manager with worker seats first. Only general-purpose workers implement and run commands. For questions answer directly. Respect opt-outs, report conflicts.';
     if(typeof data.prompt==='string' && !data.prompt.includes(marker) &&
        (/\b(?:resume|restore|continue|pick up|carry on|parallelize|parallelise)\b/i.test(data.prompt)) &&
        !/\b(?:no|skip|disable|avoid|without|do not use|don['’]?t use) (?:the )?super[- ]agency\b/i.test(data.prompt)){

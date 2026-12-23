@@ -22,13 +22,15 @@ if args.host=='muse':
     if not node:
         parser.error('Node required for the Muse hook')
     shutil.copyfile(src/'muse.mjs',dest/'muse.mjs')
+    shutil.copyfile(src/'guard.mjs',dest/'guard.mjs')
+    guard=dict(id='guard',event='PreToolUse',command=[node,str(dest/'guard.mjs')],timeoutMs=2000)
     manifest = dest/'.muse-plugin'
     manifest.mkdir(exist_ok=True)
     hook=dict(id='route',event='UserPromptSubmit',command=[node,str(dest/'muse.mjs')],timeoutMs=2000)
     data=dict(schemaVersion=1,name='super-agency',displayName='Super Agency',version='1.0.0',
               description='Select local specialist guidance for each request',
               compat=dict(source='native',manifestDir='.muse-plugin'),
-              capabilities=dict(hooks=[hook],skills=[],commands=[],mcpServers=[],reminders=[]))
+              capabilities=dict(hooks=[hook,guard],skills=[],commands=[],mcpServers=[],reminders=[]))
     (manifest/'plugin.json').write_text(json.dumps(data,indent=2)+'\n',encoding='utf8')
 elif args.host=='opencode':
     shutil.copyfile(src/'opencode.mjs',dest/'index.js')
