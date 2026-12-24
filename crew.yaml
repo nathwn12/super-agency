@@ -1,0 +1,25 @@
+# Lean crew config. Machine-readable. Keep short.
+model_lock:
+  model: muse-ember-1.1
+  lead_effort: max
+  child_effort: high
+  ids: [manager, general-purpose]
+roles:
+  lead: owns scope, integration, verification
+  manager: coordinates one fleet, spawns workers
+  worker: executes one slice, returns one receipt, never spawns
+waves:
+  rule: spawn all ready slices together, verify receipts, then next wave
+  max_ready_slices_per_manager: 8
+receipts:
+  format: RECEIPTS.md
+  dir: receipts/
+  collector: bin/collect.py
+measure:
+  tool: bin/measure.py
+  targets:
+    max_core_files: 10
+    max_core_lines: 1500
+git:
+  commit: only_when_asked
+  push: only_when_asked

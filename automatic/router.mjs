@@ -52,7 +52,7 @@ function catalog() {
 }
 
 function refusesDelegation(text) {
-  return /\b(?:no|without|never|avoid|skip|disable|dont|do not|must not|cannot|cant|not allowed to)\b(?: \w+){0,6} (?:delegat\w*|sub ?agents?|workers?|spawn\w*|teams?|agents?|fleets?|parallel\w*|swarm\w*)\b/.test(text) ||
+  return /\b(?:no|without|never|avoid|skip|disable|dont|do not|refrain from|must not|cannot|cant|not allowed to)\b(?: \w+){0,12} (?:delegat\w*|sub ?agents?|workers?|spawn\w*|teams?|agents?|fleets?|parallel\w*|swarm\w*)\b/.test(text) ||
     /\b(?:inline|solo|alone|yourself|on your own|directly only|work independently|single agent|one agent|no tools|no shell|no commands|zero agents|0 agents|delegation (?:off|disabled|forbidden))\b/.test(text);
 }
 
@@ -71,11 +71,18 @@ export function museWork(prompt) {
     pick(input)?.mode==='team';
 }
 
+export function mayDelegate(prompt) {
+  const input=normalize(prompt);
+  return !!input && !refusesDelegation(input.text) &&
+    !refusesDelegation(input.raw.replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ')) &&
+    !/\b(?:no|without|avoid|skip|disable|dont use|do not use|never use) (?:a |the |any )?managers?\b/.test(input.text);
+}
+
 function normalize(prompt) {
   if (typeof prompt !== 'string' || !prompt.trim() || prompt.includes(marker) ||
       /^(?:You are a single Muse worker managed by |\/(?:help|exit|clear)\b)/i.test(prompt.trim())) return;
   const raw = prompt.toLowerCase();
-  if (/\b(?:no|avoid|skip|disable|without|don['’]?t use|do not use) (?:the )?super[- ]agency\b/.test(raw)) return;
+  if (/\b(?:no|never use|opt out of|avoid|skip|disable|without|don['’]?t use|do not use) (?:the )?super[- ]?agency\b/.test(raw)) return;
   const text = raw.replace(/[\x60]{3}[\s\S]*?[\x60]{3}/g,' ').replace(/^[ \t]*>.*$/gm,' ')
     .replace(/https?:\/\/\S+/g,' ').replace(/['\u2019]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
   if (!text || /\b(?:no|skip|disable|without|dont use|do not use|avoid) (?:the )?(?:super agency|routing|specialists?|experts?)\b/.test(text)) return;
@@ -108,9 +115,22 @@ function pick({text,raw}) {
   return {roles,mode:solo?'inline':team?'team':'specialist'};
 }
 
+export function teamContext(prompt,host='muse') {
+  const roles=select(prompt)?.roles??[];
+  const checksForTask=gate(requirements(prompt));
+  return [
+    'Lead > Manager > Worker. Ember 1.1 '+(host==='muse'?'lead MAX, children HIGH':'HIGH')+'. Count everyone and reservations against 16 or a smaller live limit.',
+    roles.length?'Apply and assign these perspectives: '+roles.map(r=>r+' ('+(checks.get(r)??'verify outcome')+')').join(', ')+'.':'',
+    'Reuse verified project decisions. Recheck stale evidence. Repair failed checks and rerun. Record durable fixes in project memory when authorized.',
+    checksForTask
+  ].filter(Boolean).join(' ');
+}
+
 export function hint(prompt,host) {
   const input=normalize(prompt);
   if (!input) return '';
+  if(host==='opencode' && museWork(prompt))
+    return marker+' team Before implementation ALPHA must call tools.oc_dispatch for BETA. BETA must dispatch DELTA. Only DELTA edits. Report blocked dispatch. '+teamContext(prompt,'opencode');
   const choice=pick(input);
   const proof=gate(quality(input.text));
   if (!choice) return proof ? marker+' inline Do not spawn. '+proof : '';

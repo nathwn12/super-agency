@@ -10,7 +10,24 @@ The PreToolUse guard permits implementation tools only for identified general-pu
 Leads and managers can inspect files, search, track tasks and coordinate. Delegate shell, edits and external actions.
 A delegation opt-out leaves implementation blocked. The guard depends on Muse emitting the hook and honoring exit code 2.
 
-Use a native manager for every implementation task. Managers spawn general-purpose workers. Lead Ember 1.1 MAX, all children HIGH. Never use Workflow. Count the lead and all reservations against 32. Keep subagent delegation automatic and workflow triggers explicit. For repeated HTTP 400 on long sessions, use /compact in the original interactive session and verify recall before resuming.
+Use a native manager for every implementation task. Managers spawn general-purpose workers. The lead uses Ember 1.1 MAX. Managers and workers use Ember 1.1 HIGH. Never use Workflow. Count the lead and all reservations against 16. Keep subagent delegation automatic and workflow triggers explicit. For repeated HTTP 400 on long sessions, use /compact in the original interactive session and verify recall before resuming.
+
+### Native delegation preflight
+
+Muse 1.5.4 disables automatic delegation in untrusted workspaces. Check stderr for
+`Agent delegation: auto unavailable`. Respect workspace trust decisions. Never grant
+trust globally. For a reviewed project, `--trust-workspace` applies to that run and
+also loads project rules, skills and MCP servers.
+
+Supply both `role` and `subagent_type` on every native spawn. Both must be
+`manager` for the lead or `general-purpose` for a manager. A role-only spawn
+can report a manager while hooks identify a general-purpose worker.
+
+For a blind run, use `python -I -B automatic/blind.py muse NEW_DIRECTORY --binary NATIVE_MUSE_EXE`.
+Use a new directory under private scratch. The runner creates both inputs before granting
+one-run trust, keeps the sandbox enabled and sends only the business task.
+It checks the lead spawn and both outputs. Inspect child hook roles and write events
+separately to verify the full chain. A launch alone cannot establish completion.
 
 ## OpenCode V2
 

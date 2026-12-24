@@ -121,9 +121,9 @@ def brief(text, query, limit=2400):
     return '\n'.join(s for _,s in sorted(selected)) or '\n'.join(prose).strip()[:limit]
 
 
-def roster(ready, run, capacity=32):
-    if ready < 1 or not run.strip() or not 3 <= capacity <= 33:
-        raise ValueError('Need ready work, stable run ID and 3..33 confirmed total slots')
+def roster(ready, run, capacity=16):
+    if ready < 1 or not run.strip() or not 3 <= capacity <= 16:
+        raise ValueError('Need ready work, stable run ID and 3..16 confirmed total slots')
     managers = min(4, (ready+7)//8, (capacity-1)//2)
     leaves = min(ready, capacity-1-managers)
     words = "Ash Birch Cedar Dove Elm Finch Gale Hawk Iris Jade Kite Lark Moss Nova Oak Pine Quartz Reed Sage Tide Vale Wren Yew Zephyr Coral Dune Ember Frost Grove Hazel Indigo Juniper Flint".split()
@@ -140,7 +140,7 @@ def main():
     cli.add_argument('query', nargs='?', default='')
     cli.add_argument('--ready', type=int)
     cli.add_argument('--run', default='')
-    cli.add_argument('--capacity', type=int, default=32)
+    cli.add_argument('--capacity', type=int, default=16)
     a = cli.parse_args()
     sys.stdout.reconfigure(encoding='utf8')
     if a.action == 'prepare':

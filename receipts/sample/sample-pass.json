@@ -1,0 +1,13 @@
+{
+  "task_id": "sample-pass",
+  "seat": "general-purpose",
+  "verdict": "pass",
+  "evidence": [
+    {
+      "pointer": "bin/collect.py",
+      "command": "python bin/collect.py receipts/sample",
+      "excerpt": "\"count\": 2"
+    }
+  ],
+  "ts": "2026-12-24T00:00:00Z"
+}

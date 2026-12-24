@@ -56,7 +56,7 @@ export function quality(text,state) {
     }
   }
   const ranked=[...explicit,...[...catalog.keys()].filter(id=>hits.has(id)&&!explicit.has(id))];
-  return ranked.slice(0,5).sort((a,b)=>Number(state.watch.has(b))-Number(state.watch.has(a)))
+  return ranked.sort((a,b)=>Number(explicit.has(b))-Number(explicit.has(a)) || Number(state.watch.has(b))-Number(state.watch.has(a))).slice(0,5)
     .map(id=>catalog.get(id));
 }
 export function gate(rows) {

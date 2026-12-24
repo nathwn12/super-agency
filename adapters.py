@@ -4,7 +4,7 @@ import argparse
 
 ROOT = Path(__file__).resolve().parent
 HOSTS = {
-    'opencode': 'Use ALPHA then BETA then DELTA for authorized fleets. Respect dispatch permissions and the chosen model variant. Count the lead and all reservations against 32.',
+    'opencode': 'Use ALPHA then BETA then DELTA for authorized fleets. Respect dispatch permissions and the chosen model variant. Count the lead and all reservations against 16.',
     'generic': 'Use host-native delegation only if available and authorized. Count the lead and all reservations against the confirmed limit, at most 32 by default.',
     'codex': 'Use Codex native custom agents (TOML files in ~/.codex/agents/) for authorized fleets. Merge this block into AGENTS.md; Codex has no prompt hook. Count the lead and all reservations against the confirmed limit, at most 32 by default.',
     'claude': 'Use Claude native subagents via Task tools for authorized fleets. Count the lead and all reservations against the confirmed limit, at most 32 by default.',

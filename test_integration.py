@@ -38,8 +38,8 @@ class Integration(unittest.TestCase):
         for host in ('muse','opencode','generic'):
             self.assertIn('--ready', render(host, 'agency.py'))
         data = json.loads(self.cli('prepare','WCAG keyboard accessibility audit','--ready','40','--run','nova-test'))
-        self.assertEqual(data['lead'], 'Reed')
-        self.assertEqual(list(map(len, data['teams'].values())), [7,7,7,6])
+        self.assertEqual(data['lead'], 'Gale')
+        self.assertEqual(list(map(len, data['teams'].values())), [3,3,3,2])
         self.assertEqual(data['specialist'], 'Accessibility Auditor')
         self.assertIn('keyboard', data['brief'].lower())
 

@@ -13,8 +13,8 @@ try {
   if(name==='workflow') deny('Use native managers and workers only.');
   else if(name==='subagent_spawn'){
     const expected=manager?'general-purpose':'manager';
-    const roles=[input?.role,input?.subagent_type].filter(Boolean);
-    if(worker||!roles.length||roles.some(r=>r!==expected))
+    // Muse can label the receipt with role while defaulting agent_type to general-purpose.
+    if(worker||input?.role!==expected||input?.subagent_type!==expected)
       deny(worker?'Workers cannot delegate. Return to your manager.':'Use role '+expected+' and subagent_type '+expected+'.');
   } else if(!worker && !read.has(name)){
     deny('Implementation belongs to general-purpose workers. '+(manager?'Spawn a general-purpose worker now.':'Spawn a manager now with worker seats.')+' No inline fallback. If delegation is prohibited, report the conflict.');

@@ -44,7 +44,7 @@ class Tests(unittest.TestCase):
         self.assertFalse(route('zzzzzzzzzz'))
 
     def test_capacity(self):
-        for c in range(3, 34):
+        for c in range(3, 17):
             for n in range(1, 45):
                 r = roster(n, 'demo', c)
                 names = [r['lead'], *r['teams'], *sum(r['teams'].values(), [])]
@@ -65,8 +65,10 @@ class Tests(unittest.TestCase):
         self.assertTrue(m.advance(receipt(0))['complete'])
 
     def test_refill(self):
-        m = Mission('demo', jobs(70), 33)
-        self.assertEqual(len(m.advance()['assign']), 28)
+        with self.assertRaises(ValueError):
+            Mission('demo', jobs(70), 17)
+        m = Mission('demo', jobs(70))
+        self.assertEqual(len(m.advance()['assign']), 11)
         self.assertFalse(m.advance(dict(id='0',state='unknown'))['assign'])
         self.assertEqual(len(m.advance(receipt(0))['assign']), 1)
         with self.assertRaises(ValueError):

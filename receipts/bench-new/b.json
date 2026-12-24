@@ -1,0 +1,33 @@
+{
+  "task_id": "bench-new-b",
+  "verdict": "pass",
+  "ts": "2026-12-24T17:20:35.8780676+08:00",
+  "evidence": [
+    {
+      "pointer": "S:\\artifacts\\_scratch\\sa-bench2-20261224\\new-b\\src\\main.rs",
+      "command": "cargo test --locked",
+      "excerpt": "test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+    }
+  ],
+  "seat": "NB",
+  "slice": "B",
+  "started_at": "2026-12-24T17:19:05.1903352+08:00",
+  "ended_at": "2026-12-24T17:20:35.8780676+08:00",
+  "elapsed_s": 90.687732,
+  "brief_chars": 2914,
+  "tests_added": 8,
+  "test_names": [
+    "slice_b_plugin_toml_contract_single_quoted",
+    "slice_b_plugin_toml_contract_empty_value",
+    "slice_b_plugin_toml_contract_without_equals",
+    "slice_b_tokenize_jsonc_unicode_escape",
+    "slice_b_extract_plugins_specs_nested_depth_excluded",
+    "slice_b_parse_plugin_spec_last_at",
+    "slice_b_pkg_has_tui_export_non_object_exports",
+    "slice_b_carrier_decision_contract_2_script"
+  ],
+  "oracle_cmd": "cargo test --locked",
+  "oracle_exit": 0,
+  "oracle_tail": "test tests::parse_version_str_variants ... ok\ntest tests::pick_asset_exact_only_rejects_fallback ... ok\ntest tests::pick_asset_prefers_exact_platform ... ok\ntest tests::pkg_exports_tui_detection ... ok\ntest tests::plugin_spec_parse ... ok\ntest tests::polish_line_maps_status_prefixes ... ok\ntest tests::releases_page_url_includes_page_param ... ok\ntest tests::select_latest_preview_and_release ... ok\ntest tests::staleness_decision ... ok\ntest tests::stub_content_exact ... ok\ntest tests::stub_content_id_escaping ... ok\ntest tests::toml_contract_and_gate_rules ... ok\n\ntest result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n",
+  "worktree": "S:\\artifacts\\_scratch\\sa-bench2-20261224\\new-b"
+}

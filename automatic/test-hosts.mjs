@@ -112,8 +112,14 @@ for(const who of [{},manager,leaf]){
   checkGuard({...who,tool_name:'read_file'},0);
   checkGuard({...who,tool_name:'workflow'},2);
   for(const role of ['manager','general-purpose']){
-    checkGuard({...who,tool_name:'subagent_spawn',tool_input:{role}},
+    for(const tool_input of [{role},{subagent_type:role},{role,subagent_type:'other'}])
+      checkGuard({...who,tool_name:'subagent_spawn',tool_input},2);
+    checkGuard({...who,tool_name:'subagent_spawn',tool_input:{role,subagent_type:role}},
       who===leaf||role!==(who===manager?'general-purpose':'manager')?2:0);
   }
 }
 console.log('PASS Muse role guard');
+
+for (const text of ['Fix API. No subagents.', 'Fix API. No managers.', 'Never use Super Agency. Fix API.', 'You are a single Muse worker managed by Astra. Fix API.']) {
+  assert.doesNotMatch(museContext({prompt:text}),/spawn a manager|team Use native/i);
+}

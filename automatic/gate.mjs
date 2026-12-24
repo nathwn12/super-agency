@@ -8,7 +8,14 @@ import {spawnSync} from 'node:child_process';
 
 function proof(data) {
   const script=fileURLToPath(new URL('../proof.py',import.meta.url));
-  const result=spawnSync('python',['-I','-B',script],{input:JSON.stringify(data),encoding:'utf8'});
+  const names=process.env.SUPER_AGENCY_PYTHON ? [process.env.SUPER_AGENCY_PYTHON] :
+    process.platform==='win32' ? ['python','py','python3'] : ['python3','python'];
+  let result;
+  for(const name of names) {
+    result=spawnSync(name,['-I','-B',script],{input:JSON.stringify(data),encoding:'utf8'});
+    if(result.error?.code!=='ENOENT') break;
+  }
+  if(result.error) throw Error('Cannot run proof checker. Set SUPER_AGENCY_PYTHON to the Python executable.');
   if(result.status!==0) throw Error(result.stderr?.trim().split('\n').at(-1)||'proof unavailable');
   return result.stdout.trim();
 }
@@ -47,7 +54,7 @@ function run(mode,source) {
     receipts[id].digest===digest && typeof receipts[id].evidence==='string' &&
     receipts[id].evidence.trim()).map(r=>r.id);
   if(failed.length){
-    if(process.argv.includes('--learn')) update(failed);
+    if(!process.argv.includes('--no-learn')) update(failed);
     throw Error('repair and retest: '+failed.join(', '));
   }
   if(!receipts||Array.isArray(receipts)||rows.some(({id})=>typeof receipts[id]?.evidence!=='string'))

@@ -23,6 +23,11 @@ for(const [task,id] of [['Let people pay','idempotency'],['I want two people edi
   assert.ok(hint(task,'generic').includes('unverified'));
 }
 assert.deepEqual(requirements('I want two people to edit the same proposal doc',state).map(r=>r.id),['conflict']);
+const crowded='Review '+entries.map(([,terms])=>terms.split('|')[0]).filter(t=>!catalog.has(t)).join(' ');
+const missing=entries.find(([id,terms])=>!catalog.has(terms.split('|')[0])&&!requirements(crowded,state).some(row=>row.id===id));
+assert.ok(missing);
+const learned={...state,watch:new Set([missing[0]])};
+assert.ok(requirements(crowded,learned).some(row=>row.id===missing[0]));
 const dir=mkdtempSync(join(tmpdir(),'quality-'));
 try {
   const cli=fileURLToPath(new URL('./gate.mjs',import.meta.url));
@@ -40,7 +45,11 @@ try {
   run(['verify'],input);
   run(['verify'],{...input,receipts:{}},1);
   receipts.idempotency.passed=false;
-  run(['verify','--learn'],input,1);
+  const profile=join(dir,'.config','super-agency','quality.json');
+  run(['verify','--no-learn'],input,1);
+  assert.throws(()=>readFileSync(profile),{code:'ENOENT'});
+  run(['verify'],input,1);
+  assert.deepEqual(JSON.parse(readFileSync(profile,'utf8')).watch,['idempotency']);
   assert.equal(run([],job.task)[0].id,'idempotency');
   receipts.idempotency.passed=true;
   run(['verify'],input);
