@@ -18,7 +18,7 @@ for(const [id,terms] of rules) {
   }
 }
 
-export const home=join(homedir(),'.config','super-agency');
+export const home=process.env.SUPER_AGENCY_PROFILE||join(homedir(),'.config','super-agency');
 let cached,stamp,until=0;
 export function load(file=join(home,'quality.json')) {
   if(file===join(home,'quality.json') && Date.now()<until) return cached;

@@ -1,4 +1,4 @@
-"""Super Agency CLI: read-only route, metadata check and exclusive candidate capture."""
+"""Super Agency CLI: read-only route, metadata check, exclusive candidate capture and promotion."""
 import hashlib
 import json
 import os
@@ -29,6 +29,8 @@ FIELDS = (
     "last_verified",
     "supersedes",
     "description",
+    "source",
+    "provenance",
 )
 SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 MAX_SLUG = 80
@@ -882,6 +884,8 @@ def cmd_route(query):
                 "last_verified": meta.get("last_verified"),
                 "supersedes": meta.get("supersedes"),
                 "description": meta.get("description"),
+                "source": meta.get("source"),
+                "provenance": meta.get("provenance"),
                 "path": rec["rel"],
             }
         )
@@ -1119,6 +1123,230 @@ def capture_locked(slug, meta, data, rel_dest):
             pass
 
 
+def write_exclusive(parent, target, data):
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    if hasattr(os, "O_BINARY"):
+        flags |= os.O_BINARY
+    tmp = parent / (
+        ".agency-promote-" + str(os.getpid()) + "-" + os.urandom(6).hex() + ".tmp"
+    )
+    try:
+        fd = os.open(str(tmp), flags, 0o600)
+    except OSError:
+        return False
+    try:
+        try:
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+        except OSError:
+            return False
+        try:
+            os.link(str(tmp), str(target))
+        except OSError:
+            return False
+        return True
+    finally:
+        try:
+            os.unlink(str(tmp))
+        except OSError:
+            pass
+
+
+def cmd_promote(record_id):
+    if not valid_slug(record_id):
+        print("ERROR: record-id must be a lowercase ascii hyphen slug", file=sys.stderr)
+        return 1
+    try:
+        with capture_lock(ROOT):
+            return promote_locked(record_id)
+    except UnsafePath:
+        print("ERROR: unsafe promote directory", file=sys.stderr)
+        return 1
+
+
+def promote_locked(record_id):
+    rel_src = "intake/01-capture/" + record_id + ".md"
+    try:
+        src = checked_parts(ROOT, ["intake", "01-capture", record_id + ".md"])
+    except UnsafePath:
+        print("ERROR: unsafe promote directory", file=sys.stderr)
+        return 1
+    if is_link(src) or not src.is_file():
+        print("ERROR: record not found: " + record_id, file=sys.stderr)
+        return 1
+    try:
+        raw = src.read_bytes()
+    except OSError:
+        print("ERROR: cannot read record: " + record_id, file=sys.stderr)
+        return 1
+    if len(raw) > MAX_RECORD_BYTES:
+        print("ERROR: record exceeds size bound: " + record_id, file=sys.stderr)
+        return 1
+    try:
+        text = raw.decode("utf-8-sig", errors="strict")
+    except UnicodeDecodeError:
+        print("ERROR: record is not valid UTF-8: " + record_id, file=sys.stderr)
+        return 1
+    if has_secret(text):
+        print("ERROR: obvious secret detected; promotion refused", file=sys.stderr)
+        return 1
+    text = normalize_text(text)
+    meta, body, errors = parse_markdown(text)
+    if meta is not None:
+        errors.extend(validate_meta(meta, body, rel_src, ("intake", "01-capture")))
+    else:
+        errors.extend(validate_meta({}, body, rel_src, ("intake", "01-capture")))
+    if meta is not None:
+        for field in FIELDS:
+            if field not in meta and not any(field in e for e in errors):
+                errors.append("missing frontmatter field: " + field)
+    if errors:
+        for message in sorted(set(errors)):
+            print("ERROR: " + message, file=sys.stderr)
+        return 1
+    if meta.get("status") != "candidate":
+        print("ERROR: record is not a candidate: " + record_id, file=sys.stderr)
+        return 1
+    records, _ = analyze(ROOT)
+    candidate = None
+    by_id = {}
+    for rec in records:
+        rid = rec["meta"].get("id")
+        if valid_slug(rid or ""):
+            by_id.setdefault(rid, []).append(rec)
+        if rec["folder"] == ("intake", "01-capture") and rid == record_id and candidate is None:
+            candidate = rec
+    if candidate is None:
+        print("ERROR: record not found: " + record_id, file=sys.stderr)
+        return 1
+    if candidate["errors"]:
+        for message in sorted(set(candidate["errors"])):
+            print("ERROR: " + message, file=sys.stderr)
+        return 1
+    if len(by_id.get(record_id, [])) > 1:
+        print("ERROR: duplicate id: " + record_id, file=sys.stderr)
+        return 1
+    sup = meta.get("supersedes")
+    target_rec = None
+    target_raw = None
+    archive_parts = None
+    if sup and sup != "null":
+        for rec in records:
+            if rec is candidate:
+                continue
+            if rec["meta"].get("status") == "verified" and rec["meta"].get("supersedes") == sup:
+                print("ERROR: supersedes target already superseded: " + sup, file=sys.stderr)
+                return 1
+        group = by_id.get(sup, [])
+        if len(group) > 1:
+            print("ERROR: duplicate id: " + sup, file=sys.stderr)
+            return 1
+        if group:
+            target_rec = group[0]
+            ttype = target_rec["meta"].get("type")
+            if ttype in TYPES:
+                archive_parts = ["archive", ttype, sup + ".md"]
+            else:
+                archive_parts = ["archive", sup + ".md"]
+            try:
+                archive_path = checked_parts(ROOT, archive_parts)
+            except UnsafePath:
+                print("ERROR: unsafe promote directory", file=sys.stderr)
+                return 1
+            if os.path.lexists(archive_path):
+                print("ERROR: archive destination already exists: " + sup, file=sys.stderr)
+                return 1
+            try:
+                target_path = checked_parts(ROOT, list(PurePosixPath(target_rec["rel"]).parts))
+                target_raw = target_path.read_bytes()
+            except (UnsafePath, OSError):
+                print("ERROR: cannot read supersedes target: " + sup, file=sys.stderr)
+                return 1
+        elif archived_supersedes_exists(ROOT, sup):
+            target_rec = None
+        else:
+            print("ERROR: supersedes target not found: " + sup, file=sys.stderr)
+            return 1
+    shelf = SHELVES[meta.get("type")]
+    rel_dest = "knowledge/" + shelf + "/" + record_id + ".md"
+    try:
+        dest = checked_parts(ROOT, ["knowledge", shelf, record_id + ".md"])
+    except UnsafePath:
+        print("ERROR: unsafe promote directory", file=sys.stderr)
+        return 1
+    if os.path.lexists(dest):
+        print("ERROR: destination already exists: " + record_id, file=sys.stderr)
+        return 1
+    lines = text.split("\n")
+    end = None
+    for i in range(1, len(lines)):
+        if lines[i] == "---":
+            end = i
+            break
+    if end is None:
+        print("ERROR: unterminated YAML frontmatter", file=sys.stderr)
+        return 1
+    today = date.today().isoformat()
+    replaced = set()
+    for i in range(1, end):
+        if lines[i].startswith("status:"):
+            lines[i] = "status: verified"
+            replaced.add("status")
+        elif lines[i].startswith("last_verified:"):
+            lines[i] = "last_verified: " + today
+            replaced.add("last_verified")
+    if replaced != {"status", "last_verified"}:
+        print("ERROR: cannot promote record without status and last_verified fields", file=sys.stderr)
+        return 1
+    new_text = "\n".join(lines)
+    new_meta, new_body, new_errors = parse_markdown(new_text)
+    if new_meta is not None:
+        new_errors.extend(validate_meta(new_meta, new_body, rel_dest, ("knowledge", shelf)))
+        link_errors = []
+        check_links(ROOT, rel_dest, new_body, link_errors)
+        new_errors.extend(link_errors)
+    else:
+        new_errors.extend(validate_meta({}, new_body, rel_dest, ("knowledge", shelf)))
+    if new_errors:
+        for message in sorted(set(new_errors)):
+            print("ERROR: " + message, file=sys.stderr)
+        return 1
+    try:
+        dest_parent = ensure_dir_parts(ROOT, ["knowledge", shelf])
+        archive_parent = None
+        archive_path = None
+        if target_rec is not None:
+            archive_parent = ensure_dir_parts(ROOT, archive_parts[:-1])
+            archive_path = archive_parent / archive_parts[-1]
+    except UnsafePath:
+        print("ERROR: unsafe promote directory", file=sys.stderr)
+        return 1
+    if target_rec is not None:
+        if not write_exclusive(archive_parent, archive_path, target_raw):
+            print("ERROR: cannot archive supersedes target: " + sup, file=sys.stderr)
+            return 1
+    if not write_exclusive(dest_parent, dest, new_text.encode("utf-8")):
+        if target_rec is not None:
+            try:
+                os.unlink(str(archive_path))
+            except OSError:
+                pass
+        print("ERROR: cannot create promoted record safely", file=sys.stderr)
+        return 1
+    try:
+        if target_rec is not None:
+            target_path = checked_parts(ROOT, list(PurePosixPath(target_rec["rel"]).parts))
+            os.unlink(str(target_path))
+        os.unlink(str(src))
+    except (UnsafePath, OSError):
+        print("ERROR: promoted record written but source cleanup failed: " + record_id, file=sys.stderr)
+        return 1
+    print("promoted: " + rel_dest)
+    return 0
+
+
 def configure_streams():
     for stream in (sys.stdout, sys.stderr):
         try:
@@ -1130,7 +1358,7 @@ def configure_streams():
 def main(argv):
     configure_streams()
     if len(argv) < 2:
-        print("Usage: knowledge.py route \"query\" | check | capture <slug>", file=sys.stderr)
+        print("Usage: knowledge.py route \"query\" | check | capture <slug> | promote <record-id>", file=sys.stderr)
         return 2
     command = argv[1]
     if command == "route" and len(argv) == 3:
@@ -1139,7 +1367,9 @@ def main(argv):
         return cmd_check()
     if command == "capture" and len(argv) == 3:
         return cmd_capture(argv[2])
-    print("Usage: knowledge.py route \"query\" | check | capture <slug>", file=sys.stderr)
+    if command == "promote" and len(argv) == 3:
+        return cmd_promote(argv[2])
+    print("Usage: knowledge.py route \"query\" | check | capture <slug> | promote <record-id>", file=sys.stderr)
     return 2
 
 

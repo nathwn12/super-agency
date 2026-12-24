@@ -136,7 +136,7 @@ def roster(ready, run, capacity=32):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument('action', choices=['prepare','validate','proof','batch','dispatch','library','recall','capture','rules','connections','route','brief','full','fleet','compile','check'])
+    cli.add_argument('action', choices=['prepare','validate','proof','batch','dispatch','library','recall','capture','promote','rules','connections','route','brief','full','fleet','compile','check'])
     cli.add_argument('query', nargs='?', default='')
     cli.add_argument('--ready', type=int)
     cli.add_argument('--run', default='')
@@ -178,17 +178,40 @@ def main():
         sys.path.insert(0, str(ROOT))
         runpy.run_path(str(ROOT/'dispatch.py'), run_name='__main__')
         return
-    if a.action in ('library','recall','capture','rules','connections','validate'):
+    if a.action in ('library','recall','capture','promote','rules','connections','validate'):
         import subprocess
         import os
         profile = Path(os.environ.get('SUPER_AGENCY_PROFILE', Path.home()/'.config'/'super-agency')).resolve()
+        if not profile.is_dir():
+            cli.error(f'missing private profile at {profile}: create it or set SUPER_AGENCY_PROFILE to a profile directory containing HOUSE-RULES.md')
         if a.action == 'rules':
-            print((profile/'HOUSE-RULES.md').read_text('utf-8-sig'))
+            rules_path = profile/'HOUSE-RULES.md'
+            if not rules_path.is_file():
+                cli.error(f'missing HOUSE-RULES.md in profile {profile}: create HOUSE-RULES.md in the profile directory')
+            try:
+                print(rules_path.read_text('utf-8-sig'))
+            except OSError:
+                cli.error(f'cannot read HOUSE-RULES.md in profile {profile}')
             return
         if a.action == 'connections':
-            manifest = json.loads((profile/'connections.json').read_text('utf8'))
-            policy = (profile/'HOUSE-RULES.md').read_text('utf-8-sig')
-            fallback = policy.split('## Fallback supplied to agents', 1)[1].split('## Maintenance', 1)[0].strip()
+            manifest_path = profile/'connections.json'
+            if not manifest_path.is_file():
+                cli.error(f'missing connections.json in profile {profile}: create connections.json in the profile directory')
+            try:
+                manifest = json.loads(manifest_path.read_text('utf8'))
+            except (OSError, ValueError):
+                cli.error(f'invalid connections.json in profile {profile}: fix or recreate connections.json')
+            rules_path = profile/'HOUSE-RULES.md'
+            if not rules_path.is_file():
+                cli.error(f'missing HOUSE-RULES.md in profile {profile}: create HOUSE-RULES.md in the profile directory')
+            try:
+                policy = rules_path.read_text('utf-8-sig')
+            except OSError:
+                cli.error(f'cannot read HOUSE-RULES.md in profile {profile}')
+            parts = policy.split('## Fallback supplied to agents', 1)
+            if len(parts) < 2:
+                cli.error('HOUSE-RULES.md has no Fallback supplied to agents section')
+            fallback = parts[1].split('## Maintenance', 1)[0].strip()
             if not manifest or not fallback:
                 cli.error('empty manifest or fallback')
             home = Path.home()
@@ -196,14 +219,18 @@ def main():
                 target = home/rel
                 if not target.is_relative_to(home) or '..' in target.parts or target.resolve()!=target:
                     cli.error('unsafe connection')
-                if fallback not in target.read_text('utf-8-sig'):
-                    cli.error('stale connection '+rel)
+                if not target.is_file():
+                    cli.error('missing connection '+str(rel))
+                try:
+                    connected = target.read_text('utf-8-sig')
+                except OSError:
+                    cli.error('cannot read connection '+str(rel))
+                if fallback not in connected:
+                    cli.error('stale connection '+str(rel))
             print(len(manifest), 'connections verified')
             return
-        if not profile.is_dir():
-            cli.error('missing private profile')
         args = {'library':['catalog.py'], 'recall':['knowledge.py','route'],
-                'capture':['knowledge.py','capture'], 'validate':['knowledge.py','check']}[a.action]
+                'capture':['knowledge.py','capture'], 'promote':['knowledge.py','promote'], 'validate':['knowledge.py','check']}[a.action]
         if a.query and a.action != 'connections':
             args.append(a.query)
         raise SystemExit(subprocess.call([sys.executable,'-I','-B',str(ROOT/args[0]),*args[1:]],

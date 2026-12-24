@@ -27,6 +27,8 @@ def rec(
     last_verified=None,
     supersedes="null",
     description=None,
+    source="projects/demo/source.md",
+    provenance="captured from projects/demo/source.md",
     body="Body text.\n",
 ):
     if last_verified is None:
@@ -42,6 +44,8 @@ def rec(
         ("last_verified", last_verified),
         ("supersedes", supersedes),
         ("description", description),
+        ("source", source),
+        ("provenance", provenance),
     ]
     return "---\n" + "\n".join(k + ": " + v for k, v in fields) + "\n---\n" + body
 
@@ -122,6 +126,10 @@ class KnowledgeCase(unittest.TestCase):
         if isinstance(text, str):
             text = text.encode("utf-8")
         return self.run_knowledge(["capture", slug], stdin=text, script=script, cwd=self.base)
+
+    def promote(self, record_id, root=None):
+        script = (root or self.root) / "knowledge.py"
+        return self.run_knowledge(["promote", record_id], script=script, cwd=self.base)
 
 
 class RouteTests(KnowledgeCase):
@@ -556,6 +564,35 @@ class CheckTests(KnowledgeCase):
                 self.assertEqual(rc, 1, name + "\n" + out + err)
                 self.assertIn(expected, out + err, name)
                 self.assertIn("ERROR knowledge/lessons/" + name + ".md:", out)
+
+    def test_check_missing_any_required_field_fails(self):
+        # Spec: knowledge-field-spec.md (phase2/fable). Required set is the
+        # existing 8 fields plus source and provenance; field is "supersedes".
+        lines = {
+            "id": "id: missing-field",
+            "type": "type: lesson",
+            "scope": "scope: universal",
+            "status": "status: verified",
+            "evidence": "evidence: projects/demo/evidence.md",
+            "last_verified": "last_verified: 2026-01-15",
+            "supersedes": "supersedes: null",
+            "description": "description: Description for missing-field",
+            "source": "source: projects/demo/source.md",
+            "provenance": "provenance: captured from projects/demo/source.md",
+        }
+        for field, line in lines.items():
+            with self.subTest(field=field):
+                root = self.fresh("missing_" + field)
+                text = rec("missing-field")
+                self.assertIn(line + "\n", text)
+                self.write(
+                    "knowledge/lessons/missing-field.md",
+                    text.replace(line + "\n", ""),
+                    root=root,
+                )
+                rc, out, err = self.check(root)
+                self.assertEqual(rc, 1, field + "\n" + out + err)
+                self.assertIn("missing frontmatter field: " + field, out, field)
 
     def test_check_folder_rules_candidates_and_sizes(self):
         root = self.fresh("rules")
@@ -1341,6 +1378,166 @@ class CaptureTests(KnowledgeCase):
         self.assertTrue(colliding.exists())
         self.assertEqual(colliding.read_bytes(), b"COLLISION SENTINEL")
         self.assertFalse((capdir / "collision-case.md").exists())
+
+
+class PromoteTests(KnowledgeCase):
+    def capture_candidate(self, idv, **kwargs):
+        kwargs.setdefault("status", "candidate")
+        kwargs.setdefault("last_verified", "pending")
+        text = rec(idv, **kwargs)
+        rc, out, err = self.capture(idv, text)
+        self.assertEqual(rc, 0, err)
+        self.assertIn("captured: intake/01-capture/" + idv + ".md", out)
+        return text
+
+    def test_promote_candidate_verified_recall_and_double_promote(self):
+        self.capture_candidate(
+            "promote-me",
+            description="Promote me cache rule",
+            body="Promote me body.\n",
+        )
+        rc, out, err = self.route("promote-me")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(json.loads(out)["records"], [])
+        rc, out, err = self.check()
+        self.assertEqual(rc, 0, out + err)
+        self.assertIn("OK: 1 record(s) valid", out)
+        rc, out, err = self.run_knowledge(["promote"])
+        self.assertEqual(rc, 2, out + err)
+        rc, out, err = self.promote("promote-me")
+        self.assertEqual(rc, 0, out + err)
+        self.assertNotIn("Traceback", out + err)
+        self.assertIn("promoted: knowledge/lessons/promote-me.md", out)
+        self.assertFalse((self.root / "intake" / "01-capture" / "promote-me.md").exists())
+        dest = self.root / "knowledge" / "lessons" / "promote-me.md"
+        self.assertTrue(dest.is_file())
+        promoted = dest.read_text(encoding="utf-8")
+        self.assertIn("status: verified\n", promoted)
+        self.assertNotIn("last_verified: pending", promoted)
+        self.assertIn("source: projects/demo/source.md\n", promoted)
+        self.assertIn("provenance: captured from projects/demo/source.md\n", promoted)
+        rc, out, err = self.route("promote-me")
+        self.assertEqual(rc, 0, err)
+        payload = json.loads(out)
+        self.assertEqual([r["id"] for r in payload["records"]], ["promote-me"])
+        self.assertEqual(payload["records"][0]["status"], "verified")
+        self.assertEqual(payload["records"][0]["path"], "knowledge/lessons/promote-me.md")
+        rc, out, err = self.check()
+        self.assertEqual(rc, 0, out + err)
+        self.assertIn("OK: 1 record(s) valid", out)
+        before = dest.read_bytes()
+        rc, out, err = self.promote("promote-me")
+        self.assertEqual(rc, 1, out + err)
+        self.assertNotIn("Traceback", out + err)
+        self.assertIn("not found", err)
+        self.assertEqual(dest.read_bytes(), before)
+        rc, out, err = self.check()
+        self.assertEqual(rc, 0, out + err)
+
+    def test_promote_missing_id_clean(self):
+        rc, out, err = self.promote("no-such-record")
+        self.assertEqual(rc, 1, out + err)
+        self.assertNotIn("Traceback", out + err)
+        self.assertIn("not found", err)
+        self.assertIn("no-such-record", err)
+        rc, out, err = self.promote("Bad_Id")
+        self.assertEqual(rc, 1, out + err)
+        self.assertNotIn("Traceback", out + err)
+
+    def test_promote_incomplete_envelope_names_missing_field(self):
+        text = rec("incomplete-one", status="candidate", last_verified="pending")
+        text = text.replace("source: projects/demo/source.md\n", "")
+        self.write("intake/01-capture/incomplete-one.md", text)
+        rc, out, err = self.promote("incomplete-one")
+        self.assertEqual(rc, 1, out + err)
+        self.assertNotIn("Traceback", out + err)
+        self.assertIn("missing frontmatter field: source", err)
+        self.assertTrue((self.root / "intake" / "01-capture" / "incomplete-one.md").is_file())
+        self.assertFalse((self.root / "knowledge" / "lessons" / "incomplete-one.md").exists())
+
+    def test_promote_supersedes_missing_target_clean(self):
+        text = rec(
+            "orphan-next",
+            status="candidate",
+            last_verified="pending",
+            supersedes="no-such-record",
+            description="Candidate with missing target",
+        )
+        self.write("intake/01-capture/orphan-next.md", text)
+        rc, out, err = self.promote("orphan-next")
+        self.assertEqual(rc, 1, out + err)
+        self.assertNotIn("Traceback", out + err)
+        self.assertIn("supersedes target not found: no-such-record", err)
+        self.assertTrue((self.root / "intake" / "01-capture" / "orphan-next.md").is_file())
+        self.assertFalse((self.root / "knowledge" / "lessons" / "orphan-next.md").exists())
+
+    def test_promote_superseding_archives_target_and_recall_successor_only(self):
+        self.capture_candidate(
+            "promote-rec1",
+            description="Shared cache rule version one",
+            body="Version one body.\n",
+        )
+        rc, out, err = self.promote("promote-rec1")
+        self.assertEqual(rc, 0, out + err)
+        rc, out, err = self.route("promote-rec1")
+        self.assertEqual([r["id"] for r in json.loads(out)["records"]], ["promote-rec1"])
+        self.capture_candidate(
+            "promote-rec2",
+            supersedes="promote-rec1",
+            description="Shared cache rule version two",
+            body="Version two body.\n",
+        )
+        rc, out, err = self.route("shared cache rule")
+        self.assertEqual([r["id"] for r in json.loads(out)["records"]], ["promote-rec1"])
+        rc, out, err = self.promote("promote-rec2")
+        self.assertEqual(rc, 0, out + err)
+        self.assertNotIn("Traceback", out + err)
+        self.assertIn("promoted: knowledge/lessons/promote-rec2.md", out)
+        self.assertFalse((self.root / "knowledge" / "lessons" / "promote-rec1.md").exists())
+        archived = self.root / "archive" / "lesson" / "promote-rec1.md"
+        self.assertTrue(archived.is_file())
+        self.assertIn("status: verified\n", archived.read_text(encoding="utf-8"))
+        rc, out, err = self.check()
+        self.assertEqual(rc, 0, out + err)
+        self.assertIn("OK: 1 record(s) valid", out)
+        rc, out, err = self.route("promote-rec1")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(json.loads(out)["records"], [])
+        rc, out, err = self.route("promote-rec2")
+        self.assertEqual([r["id"] for r in json.loads(out)["records"]], ["promote-rec2"])
+        rc, out, err = self.route("shared cache rule")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual([r["id"] for r in json.loads(out)["records"]], ["promote-rec2"])
+        self.capture_candidate(
+            "promote-rec3",
+            supersedes="promote-rec1",
+            description="Shared cache rule version three",
+            body="Version three body.\n",
+        )
+        rc, out, err = self.promote("promote-rec3")
+        self.assertEqual(rc, 1, out + err)
+        self.assertNotIn("Traceback", out + err)
+        self.assertIn("already superseded", err)
+        self.assertTrue((self.root / "intake" / "01-capture" / "promote-rec3.md").is_file())
+        rc, out, err = self.check()
+        self.assertEqual(rc, 0, out + err)
+        self.assertIn("OK: 2 record(s) valid", out)
+
+    def test_promote_supersedes_archived_target(self):
+        self.write("archive/lesson/old-arch.md", "not a record\n")
+        self.capture_candidate(
+            "new-over-archived",
+            supersedes="old-arch",
+            description="Replacement over archived target",
+            body="Replacement body.\n",
+        )
+        rc, out, err = self.promote("new-over-archived")
+        self.assertEqual(rc, 0, out + err)
+        rc, out, err = self.check()
+        self.assertEqual(rc, 0, out + err)
+        self.assertIn("OK: 1 record(s) valid", out)
+        rc, out, err = self.route("new-over-archived")
+        self.assertEqual([r["id"] for r in json.loads(out)["records"]], ["new-over-archived"])
 
 
 class RelocationTests(KnowledgeCase):
