@@ -211,11 +211,14 @@ def main():
             parts = policy.split('## Fallback supplied to agents', 1)
             if len(parts) < 2:
                 cli.error('HOUSE-RULES.md has no Fallback supplied to agents section')
-            fallback = parts[1].split('## Maintenance', 1)[0].strip()
+            fallback = parts[1].split('## Maintenance', 1)[0].split('<!-- connect:core-end -->', 1)[0].strip()
             if not manifest or not fallback:
                 cli.error('empty manifest or fallback')
             home = Path.home()
+            exclude = {'.config/muse/agents/manager.md', '.config/muse/agents/general-purpose.md'}
             for rel in manifest:
+                if rel in exclude:
+                    continue
                 target = home/rel
                 if not target.is_relative_to(home) or '..' in target.parts or target.resolve()!=target:
                     cli.error('unsafe connection')
