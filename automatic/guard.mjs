@@ -10,13 +10,13 @@ try {
   const {tool_name:name,agent_type:role,agent_id:id,tool_input:input}=JSON.parse(raw);
   const worker=role==='general-purpose' && !!id;
   const manager=role==='manager' && !!id;
-  if(name==='workflow') deny('Use native managers and workers only.');
+  if(name==='workflow') deny('Workflow only on an explicit user request under an explicit workflow setting. This guard cannot detect request intent, so it denies Workflow here.');
   else if(name==='subagent_spawn'){
     const allowed=manager?['general-purpose']:['manager','general-purpose'];
     // Muse can label the receipt with role while defaulting agent_type to general-purpose.
     if(worker||!allowed.includes(input?.role)||input?.role!==input?.subagent_type)
       deny(worker?'Workers cannot delegate. Return to your manager.':'Use role '+allowed.join(' or ')+' and subagent_type equal to role.');
   } else if(!worker && !read.has(name)){
-    deny('Implementation belongs to general-purpose workers. '+(manager?'Spawn a general-purpose worker now.':'Spawn a manager now with worker seats.')+' No inline fallback. If delegation is prohibited, report the conflict.');
+    deny('Implementation belongs to general-purpose workers. '+(manager?'Spawn a general-purpose worker now.':'Spawn a general-purpose worker directly for eight or fewer ready slices, or a manager for larger fleets.')+' No inline fallback. If delegation is prohibited, report the conflict.');
   }
 } catch { deny('Invalid Muse hook payload. Stop and report the guard error.'); }

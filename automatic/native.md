@@ -10,7 +10,7 @@ The PreToolUse guard permits implementation tools only for identified general-pu
 Leads and managers can inspect files, search, track tasks and coordinate. Delegate shell, edits and external actions.
 A delegation opt-out leaves implementation blocked. The guard depends on Muse emitting the hook and honoring exit code 2.
 
-Use a native manager for every implementation task. Managers spawn general-purpose workers. The lead uses Ember 1.1 MAX. Managers and workers use Ember 1.1 HIGH. Never use Workflow. Count the lead and all reservations against 16. Keep subagent delegation automatic and workflow triggers explicit. For repeated HTTP 400 on long sessions, use /compact in the original interactive session and verify recall before resuming.
+The lead may spawn general-purpose workers directly for eight or fewer ready slices. For larger fleets a manager coordinates workers, one manager per eight ready slices. The lead and every child use muse-ember-1.1, with effort inherited from the TUI session and no explicit effort pins or per-role tiers. Use Workflow only on an explicit user request under an explicit workflow setting. Count the lead, managers, workers and reservations against 16. Keep subagent delegation automatic. Deliveries wake waits, so don't poll on a fixed short timeout. For repeated HTTP 400 on long sessions, use /compact in the original interactive session and verify recall before resuming.
 
 ### Native delegation preflight
 
@@ -19,9 +19,11 @@ Muse 1.5.4 disables automatic delegation in untrusted workspaces. Check stderr f
 trust globally. For a reviewed project, `--trust-workspace` applies to that run and
 also loads project rules, skills and MCP servers.
 
-Supply both `role` and `subagent_type` on every native spawn. Both must be
-`manager` for the lead or `general-purpose` for a manager. A role-only spawn
-can report a manager while hooks identify a general-purpose worker.
+Supply both `role` and `subagent_type` on every native spawn. Both must match
+the spawned role: `general-purpose` when the lead spawns directly (eight or
+fewer slices) or a manager spawns, and `manager` when the lead spawns a manager
+for a larger fleet. A role-only spawn can report a manager while hooks identify
+a general-purpose worker.
 
 For a blind run, use `python -I -B automatic/blind.py muse NEW_DIRECTORY --binary NATIVE_MUSE_EXE`.
 Use a new directory under private scratch. The runner creates both inputs before granting

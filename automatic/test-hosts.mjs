@@ -30,7 +30,9 @@ for(const host of ['muse','generic']){
     const out=JSON.parse(child.stdout);
     if(host==='muse' && !data.parentID && !data.agent_type){
       if(data.prompt==='Hi'){ assert.match(out.hookSpecificOutput.additionalContext,/questions answer directly/); continue; }
-      assert.match(out.hookSpecificOutput.additionalContext,/team Use native manager only/);
+      assert.match(out.hookSpecificOutput.additionalContext,/team Verdict first, plain style\. Use native subagents\. The lead may spawn general-purpose workers directly for eight or fewer ready slices/);
+      assert.match(out.hookSpecificOutput.additionalContext,/Use Workflow only on an explicit user request under an explicit workflow setting/);
+      assert.doesNotMatch(out.hookSpecificOutput.additionalContext,/timeout_ms=10000/);
       continue;
     }
     assert.equal((out.hookSpecificOutput??out).additionalContext,
@@ -59,16 +61,18 @@ const museContext=data=>JSON.parse(spawnSync(process.execPath,[fileURLToPath(new
 const restore='restore all work now. make no mistakes. parallelize.';
 for(const prompt of ['Run independent audits','Start two teams','Run parallel reviews']){
   const note=museContext({prompt});
-  assert.match(note,/team Use native manager only/);
-  assert.match(note,/timeout_ms=10000/);
+  assert.match(note,/team Verdict first, plain style\. Use native subagents\. The lead may spawn general-purpose workers directly for eight or fewer ready slices/);
+  assert.match(note,/Use Workflow only on an explicit user request under an explicit workflow setting/);
+  assert.match(note,/Deliveries wake waits, so do not poll on a fixed short timeout/);
+  assert.doesNotMatch(note,/timeout_ms=10000/);
   assert.match(note,/first evidence/);
   assert.match(note,/Only address direct children/);
 }
-assert.match(museContext({prompt:restore}),/team Use native manager only.*Discard those steps/);
-assert.doesNotMatch(museContext({prompt:'Parallelize the inner loop'}),/team Use native/);
+assert.match(museContext({prompt:restore}),/team Verdict first, plain style[\s\S]*Discard those steps/);
+assert.doesNotMatch(museContext({prompt:'Parallelize the inner loop'}),/team Verdict first/);
 assert.match(museContext({prompt:'Continue from here'}),/Discard those steps/);
 for(const suffix of [' No subagents.',' Do not parallelize.',' Work solo.',' No managers.'])
-  assert.doesNotMatch(museContext({prompt:restore+suffix}),/team Use native/);
+  assert.doesNotMatch(museContext({prompt:restore+suffix}),/team Verdict first/);
 assert.equal(museContext({prompt:restore,parentID:'child'}),'');
 assert.equal(museContext({prompt:'Skip Super Agency. '+restore}),'');
 // Claude payload contract: silent unless routed; child/agent_type stays silent.
@@ -115,11 +119,11 @@ for(const who of [{},manager,leaf]){
     for(const tool_input of [{role},{subagent_type:role},{role,subagent_type:'other'}])
       checkGuard({...who,tool_name:'subagent_spawn',tool_input},2);
     checkGuard({...who,tool_name:'subagent_spawn',tool_input:{role,subagent_type:role}},
-      who===leaf||role!==(who===manager?'general-purpose':'manager')?2:0);
+      who===leaf||(who===manager&&role!=='general-purpose')?2:0);
   }
 }
 console.log('PASS Muse role guard');
 
 for (const text of ['Fix API. No subagents.', 'Fix API. No managers.', 'Never use Super Agency. Fix API.', 'You are a single Muse worker managed by Astra. Fix API.']) {
-  assert.doesNotMatch(museContext({prompt:text}),/spawn a manager|team Use native/i);
+  assert.doesNotMatch(museContext({prompt:text}),/spawn a manager|team Verdict first/i);
 }

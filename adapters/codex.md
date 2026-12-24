@@ -46,8 +46,8 @@ Source command: `codex agents --help`.
 | Spawn a worker (headless) | `codex exec [OPTIONS] [PROMPT]` | Observed subcommand |
 | Enable this child's subagent tools | `codex exec --subagents` | Observed flag |
 | Lead / manager / worker role split | No role/agent-definition flag observed in probed help | UNVERIFIED / absent in help |
-| Model lock per child | `-m, --model <MODEL>` on `codex exec` | Observed flag |
-| Effort lock per child | `--effort <LEVEL>` on `codex exec` | Observed flag |
+| Model per child (harness mechanics only; no doctrine tier mandate) | `-m, --model <MODEL>` on `codex exec` | Observed flag |
+| Effort flag (harness mechanics only; no doctrine tier or pin mandate) | `--effort <LEVEL>` on `codex exec` | Observed flag |
 | Isolated writer workspace | `--worktree` (new managed Git worktree) | Observed flag |
 | Wait / poll for children | `resume` / `fork` by id in exec help; no wait flag observed | UNVERIFIED / absent in help |
 | Receipt | `--json` JSONL events, plus `-o, --output-last-message <FILE>` | Observed flags |

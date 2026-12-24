@@ -23,11 +23,15 @@ Keep examples separate from real evidence.
 ## Team protocol
 
 For a quick allocation use python -I -B agency.py fleet 40 --run opaque-session-id.
-Default capacity counts the lead and managers. Use --capacity 33 only with confirmed
-host headroom for 32 children. Subtract unrelated sessions before allocating.
+Default capacity is 16 and counts the lead, managers, workers and reservations.
+The lead may spawn general-purpose workers directly for eight or fewer ready
+slices; for larger fleets use managers, one per eight ready slices (agency.py
+roster truth). Use a larger --capacity only with confirmed host headroom within
+the live limit. Subtract unrelated sessions before allocating.
 Use native host IDs behind the callsigns. Keep one authoritative lead per budget.
 Managers report blockers and decisions immediately. Workers report to their manager
-and never delegate. Use concurrent independent teams. Keep complete receipts private.
+(or directly to the lead) and never delegate. Only general-purpose workers edit or
+run shell commands. Use concurrent independent teams. Keep complete receipts private.
 
 For dynamic scheduling run python -I -B agency.py dispatch with JSON lines on stdin.
 Keep the process open or replay the same input prefix to reconstruct state.

@@ -47,8 +47,8 @@ Source command: `opencode session --help`.
 |---|---|---|
 | Spawn a worker (one message) | `opencode run [flags] [<message...>]` | Observed subcommand |
 | Lead / manager / worker role split | `--agent string` on `opencode run` (agent definitions not in help) | Partial; see UNVERIFIED |
-| Model lock per child | `--model, -m string` on `opencode run` | Observed flag |
-| Effort lock per child | No effort flag observed in probed help | UNVERIFIED / absent in help |
+| Model per child (harness mechanics only; no doctrine tier mandate) | `--model, -m string` on `opencode run` | Observed flag |
+| Effort flag (harness mechanics only; no doctrine tier or pin mandate) | No effort flag observed in probed help | UNVERIFIED / absent in help |
 | Isolated writer workspace | `--worktree, -w [=name]` on `opencode run` | Observed flag |
 | Wait / poll for children | `opencode session list` (lists top-level sessions) | Partial; see UNVERIFIED |
 | Receipt | `--format json` on `opencode run`; `opencode session export` exports session data as JSON | Observed flags |

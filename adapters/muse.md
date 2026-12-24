@@ -46,8 +46,8 @@ Source command: `muse sessions --help`.
 | Spawn a worker (headless) | `muse exec [OPTIONS] [PROMPT]` | Observed subcommand |
 | Spawn a worker (with brief file) | `muse exec --prompt-file <PATH>` | Observed flag |
 | Lead / manager / worker role split | `--agents <JSON>` overlay (role contents not in help) | UNVERIFIED beyond flag existence |
-| Model lock per child | `--model <ID>` on `muse exec` | Observed flag |
-| Effort lock per child | `--reasoning-effort <EFFORT>` on `muse exec` | Observed flag |
+| Model per child (muse-ember-1.1 for the lead and every child) | `--model <ID>` on `muse exec` | Observed flag |
+| Effort flag (exists per harness; Muse doctrine forbids pinning it in config — children inherit the TUI session effort, no explicit pins, no per-role tiers) | `--reasoning-effort <EFFORT>` on `muse exec` | Observed flag |
 | Isolated writer workspace | `-w, --worktree [<MODE>]` plus `--worktree-existing <PATH>` | Observed flags |
 | Wait / poll for children | `muse sessions --json --watch` (list only, per its help) | Partial; see UNVERIFIED |
 | Receipt | `--json` JSONL events on stdout, optionally shaped by `--output-schema <FILE>` | Observed flags |
@@ -74,9 +74,9 @@ Source command: `muse sessions --help`.
 
 - Smoke outcome: FAIL under the legacy hook. Exit 0 did not create the file.
 
-## Legacy manager-guard hook removal
+## Manager-guard hook alignment
 
-- The flat contract in `AGENTS.md` removes the manager requirement.
-- Any installed hook or config that forces "spawn a manager / no inline fallback" contradicts `AGENTS.md`.
-- Remove or disable that hook wherever it is installed.
-- This patch documents the removal need only. It does not change installed runtime hooks. That removal is UNVERIFIED and out of scope for this worktree.
+- The contract in `AGENTS.md`: the lead spawns helpers directly at eight or fewer ready slices; managers coordinate larger fleets.
+- `automatic/guard.mjs` now says the same. Any installed hook that still forces "spawn a manager" for every task contradicts `AGENTS.md`.
+- Update or restage that hook wherever it is installed.
+- This patch documents the alignment need only. It does not change installed runtime hooks. That restaging is UNVERIFIED and out of scope for this worktree.
