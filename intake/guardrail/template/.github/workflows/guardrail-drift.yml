@@ -1,0 +1,16 @@
+name: guardrail-drift
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Weekly drift announcement (design 7.5): verdict on disk,
+      # no notification step by default.
+      - run: python checker.py .

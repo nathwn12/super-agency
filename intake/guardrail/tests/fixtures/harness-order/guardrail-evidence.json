@@ -1,0 +1,18 @@
+{
+  "product": "demo",
+  "fixed_tags": ["demo-release"],
+  "reported_fixed_tag_count": 1,
+  "items": {
+    "test_gate": {"evidence": ".github/workflows/ci.yml"},
+    "tear_pass1": {"evidence": "tests/tear-demo.test.mjs"},
+    "secret_scan": {"evidence": ".github/workflows/ci.yml"},
+    "checkpoint_rollback": {"evidence": "CHECKPOINT.md"},
+    "branch_protection": {"evidence": "evidence/branch-protection.json"},
+    "docs_stranger_first": {"evidence": "docs/STRANGER_FIRST.md"}
+  },
+  "harness": {
+    "muse": {"evidence": "evidence/harness-muse.json"},
+    "codex": {"evidence": "evidence/harness-codex.json", "proven": false},
+    "opencode": {"dormant": true, "reason": "subscription-ended"}
+  }
+}

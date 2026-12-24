@@ -1,0 +1,11 @@
+{
+  "name": "demo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test tests/tear-demo.test.mjs tests/smoke.test.mjs",
+    "check-release-invariant": "node scripts/check-release-invariant.mjs"
+  }
+}

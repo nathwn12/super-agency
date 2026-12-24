@@ -1,0 +1,43 @@
+name: release
+on:
+  workflow_dispatch:
+env:
+  # Fixed tag: rename together with product in guardrail-evidence.json
+  # and package.json. Exactly one release per product (ledger e6/h).
+  FIXED_TAG: demo-release
+permissions:
+  contents: write
+jobs:
+  guardrail:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Release gate (design 7.4): NOT READY blocks publish.
+      - run: python checker.py .
+  release:
+    needs: guardrail
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm test
+      - run: node scripts/check-release-invariant.mjs
+      # Upsert the one fixed-tag release at HEAD. A version-tag lane
+      # must not be added beside this lane for the same product.
+      - name: Upsert fixed-tag release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git tag -f "$FIXED_TAG" "$GITHUB_SHA"
+          git push -f origin "$FIXED_TAG"
+          gh release create "$FIXED_TAG" --verify-tag --target "$GITHUB_SHA" --title "$FIXED_TAG" --generate-notes 2>/dev/null \
+            || gh release view "$FIXED_TAG" >/dev/null

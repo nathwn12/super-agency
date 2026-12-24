@@ -1,0 +1,12 @@
+ITEM test_gate PASS .github/workflows/ci.yml
+ITEM tear_pass1 PASS tests/tear-demo.test.mjs
+ITEM release_fixed_tag PASS guardrail-evidence.json
+ITEM release_counter PASS guardrail-evidence.json
+ITEM secret_scan PASS .github/workflows/ci.yml
+ITEM checkpoint_rollback PASS CHECKPOINT.md
+ITEM branch_protection PASS evidence/branch-protection.json
+ITEM docs_stranger_first PASS docs/STRANGER_FIRST.md
+ITEM harness_muse PASS evidence/harness-muse.json
+ITEM harness_codex UNKNOWN evidence/harness-codex.json
+ITEM harness_opencode UNKNOWN subscription-ended
+READY
