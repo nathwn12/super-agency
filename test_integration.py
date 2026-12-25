@@ -37,11 +37,20 @@ class Integration(unittest.TestCase):
     def test_adapter(self):
         for host in ('muse','opencode','generic'):
             self.assertIn('--ready', render(host, 'agency.py'))
+        self.assertIn('against 30', render('opencode', 'agency.py'))
+        self.assertIn('cap-30 counting', render('muse', 'agency.py'))
         data = json.loads(self.cli('prepare','WCAG keyboard accessibility audit','--ready','40','--run','nova-test'))
-        self.assertEqual(data['lead'], 'Gale')
-        self.assertEqual(list(map(len, data['teams'].values())), [3,3,3,2])
+        self.assertEqual(data['lead'], 'Reed')
+        self.assertEqual(list(map(len, data['teams'].values())), [7,6,6,6])
+        seats = [data['lead'], *data['teams'], *sum(data['teams'].values(), [])]
+        self.assertEqual(len(seats), 30)
+        self.assertEqual(len(seats), len(set(seats)))
         self.assertEqual(data['specialist'], 'Accessibility Auditor')
         self.assertIn('keyboard', data['brief'].lower())
+        fleet = json.loads(self.cli('fleet','40','--run','nova-test'))
+        self.assertEqual(fleet, {'lead': data['lead'], 'teams': data['teams']})
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.cli('fleet','40','--run','nova-test','--capacity','31')
 
     def test_recovery(self):
         project = self.root/'work'

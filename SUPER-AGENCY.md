@@ -23,7 +23,7 @@ Keep examples separate from real evidence.
 ## Team protocol
 
 For a quick allocation use python -I -B agency.py fleet 40 --run opaque-session-id.
-Default capacity is 16 and counts the lead, managers, workers and reservations.
+Default capacity is 30 and counts the lead, managers, workers and reservations.
 The lead may spawn general-purpose workers directly for eight or fewer ready
 slices; for larger fleets use managers, one per eight ready slices (agency.py
 roster truth). Use a larger --capacity only with confirmed host headroom within

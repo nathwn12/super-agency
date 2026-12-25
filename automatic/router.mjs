@@ -119,7 +119,7 @@ export function teamContext(prompt,host='muse') {
   const roles=select(prompt)?.roles??[];
   const checksForTask=gate(requirements(prompt));
   return [
-    'The lead may spawn general-purpose workers directly for eight or fewer ready slices; managers coordinate larger fleets, one per eight ready slices. The lead and every child use muse-ember-1.1 with effort inherited from the TUI session, no explicit effort pins and no per-role tiers. Count everyone and reservations against 16 or a smaller live limit.',
+    'The lead may spawn general-purpose workers directly for eight or fewer ready slices; managers coordinate larger fleets, one per eight ready slices. The lead and every child use muse-ember-1.1 with effort inherited from the TUI session, no explicit effort pins and no per-role tiers. Count everyone and reservations against 30 or a smaller live limit.',
     roles.length?'Apply and assign these perspectives: '+roles.map(r=>r+' ('+(checks.get(r)??'verify outcome')+')').join(', ')+'.':'',
     'Reuse verified project decisions. Recheck stale evidence. Repair failed checks and rerun. Record durable fixes in project memory when authorized.',
     checksForTask

@@ -46,7 +46,7 @@ def _validate_contract(job):
 
 
 class Mission:
-    def __init__(self, run, jobs, capacity=16):
+    def __init__(self, run, jobs, capacity=30):
         self.jobs = {job["id"]: job for job in jobs}
         if not jobs or len(self.jobs) != len(jobs):
             raise ValueError("empty or duplicate jobs")

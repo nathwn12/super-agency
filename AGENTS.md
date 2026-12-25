@@ -5,15 +5,15 @@ Read house rules by reference before work: `%USERPROFILE%\.config\super-agency\H
 ## Roles
 
 - Lead (Super-Agent): owns scope, integration, and verification.
-- Manager: coordinates a larger fleet and spawns helpers — one manager per eight ready slices, within capacity 16.
+- Manager: coordinates a larger fleet and spawns helpers — one manager per eight ready slices, within capacity 30.
 - Helper (general-purpose worker): executes one slice and returns one receipt. Only helpers edit or run shell commands.
 - No manager is needed at eight or fewer ready slices. The lead spawns helpers directly then.
 - Helpers never spawn. A helper returns any needed split to the lead (or its manager).
 
 ## Spawn and waves
 
-- Batch every ready spawn in one wave. At eight or fewer ready slices the lead spawns helpers directly; past eight, managers coordinate the fleet (agency.py capacity 16, managers per eight ready slices).
-- Count the lead, managers, helpers and reservations against 16 or a smaller live limit.
+- Batch every ready spawn in one wave. At eight or fewer ready slices the lead spawns helpers directly; past eight, managers coordinate the fleet (agency.py capacity 30, managers per eight ready slices).
+- Count the lead, managers, helpers and reservations against 30 or a smaller live limit.
 - Deliveries wake waits. Don't poll on a fixed short timeout.
 - Verify every receipt from a wave before the next wave starts.
 - One writer per file. Writer slices are disjoint.

@@ -10,7 +10,7 @@ The PreToolUse guard permits implementation tools only for identified general-pu
 Leads and managers can inspect files, search, track tasks and coordinate. Delegate shell, edits and external actions.
 A delegation opt-out leaves implementation blocked. The guard depends on Muse emitting the hook and honoring exit code 2.
 
-The lead may spawn general-purpose workers directly for eight or fewer ready slices. For larger fleets a manager coordinates workers, one manager per eight ready slices. The lead and every child use muse-ember-1.1, with effort inherited from the TUI session and no explicit effort pins or per-role tiers. Use Workflow only on an explicit user request under an explicit workflow setting. Count the lead, managers, workers and reservations against 16. Keep subagent delegation automatic. Deliveries wake waits, so don't poll on a fixed short timeout. For repeated HTTP 400 on long sessions, use /compact in the original interactive session and verify recall before resuming.
+The lead may spawn general-purpose workers directly for eight or fewer ready slices. For larger fleets a manager coordinates workers, one manager per eight ready slices. The lead and every child use muse-ember-1.1, with effort inherited from the TUI session and no explicit effort pins or per-role tiers. Use Workflow only on an explicit user request under an explicit workflow setting. Count the lead, managers, workers and reservations against 30. Keep subagent delegation automatic. Deliveries wake waits, so don't poll on a fixed short timeout. For repeated HTTP 400 on long sessions, use /compact in the original interactive session and verify recall before resuming.
 
 ### Native delegation preflight
 

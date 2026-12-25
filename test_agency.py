@@ -44,12 +44,21 @@ class Tests(unittest.TestCase):
         self.assertFalse(route('zzzzzzzzzz'))
 
     def test_capacity(self):
-        for c in range(3, 17):
+        for c in range(3, 31):
             for n in range(1, 45):
                 r = roster(n, 'demo', c)
                 names = [r['lead'], *r['teams'], *sum(r['teams'].values(), [])]
                 self.assertLessEqual(len(names), c)
                 self.assertEqual(len(set(names)), len(names))
+
+    def test_capacity_bounds(self):
+        def seats(r):
+            return [r['lead'], *r['teams'], *sum(r['teams'].values(), [])]
+        self.assertEqual(len(seats(roster(40, 'demo'))), 30)
+        self.assertEqual(len(seats(roster(40, 'demo', 30))), 30)
+        for bad in (2, 31, 100):
+            with self.assertRaises(ValueError):
+                roster(40, 'demo', bad)
 
     def test_ready_priority_and_deferred_writer(self):
         work = jobs(5)
@@ -66,9 +75,10 @@ class Tests(unittest.TestCase):
 
     def test_refill(self):
         with self.assertRaises(ValueError):
-            Mission('demo', jobs(70), 17)
-        m = Mission('demo', jobs(70))
-        self.assertEqual(len(m.advance()['assign']), 11)
+            Mission('demo', jobs(70), 31)
+        self.assertEqual(len(Mission('demo', jobs(70)).advance()['assign']), 25)
+        m = Mission('demo', jobs(70), 30)
+        self.assertEqual(len(m.advance()['assign']), 25)
         self.assertFalse(m.advance(dict(id='0',state='unknown'))['assign'])
         self.assertEqual(len(m.advance(receipt(0))['assign']), 1)
         with self.assertRaises(ValueError):
