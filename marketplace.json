@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "source": "local",
+  "plugins": [
+    {
+      "name": "super-agency",
+      "version": "1.1.0",
+      "install": {
+        "transport": "local-path",
+        "source": "muse-plugin"
+      },
+      "integrity": {
+        "digest": "sha256:ea2b3064e8862b662e647fc46fbd6ca3af08c1971228ea28ebbc1b2fbfabe359"
+      },
+      "availability": {
+        "status": "available"
+      }
+    }
+  ]
+}
