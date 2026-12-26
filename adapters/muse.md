@@ -80,3 +80,17 @@ Source command: `muse sessions --help`.
 - `automatic/guard.mjs` now says the same. Any installed hook that still forces "spawn a manager" for every task contradicts `AGENTS.md`.
 - Update or restage that hook wherever it is installed.
 - This patch documents the alignment need only. It does not change installed runtime hooks. That restaging is UNVERIFIED and out of scope for this worktree.
+
+## Official Muse Code plugin (git marketplace)
+
+The supported Muse install is the native plugin package at `muse-plugin/` (manifest `muse-plugin/.muse-plugin/plugin.json`, schemaVersion 1, compat.source `native`) distributed through the repo's `marketplace.json`:
+
+    muse plugins marketplace add super-agency nathwn12/super-agency
+    muse plugins install super-agency@super-agency
+    muse plugins approve super-agency
+
+Use another local marketplace name if preferred; the install target is always `super-agency@<name>`, followed by `muse plugins approve super-agency` to enable the hook in the next session. `muse plugins validate muse-plugin --json` and `muse skills validate muse-plugin/skills/super-agency --json` are read-only checks.
+
+The package declares one skill (`skills/super-agency/SKILL.md`), one command (`commands/super-agency.md` as `super-agency-brief`; Muse forbids a command id reusing a skill id), and one `UserPromptSubmit` hook (`["node", "hooks/route.mjs"]`, `timeoutMs: 5000`). Every path is relative to the package root; there are no absolute paths, no symlinks and no shell wrapper. The hook emits exactly one JSON object in the official camelCase shape `{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"..."}}`, fails open with empty context on any error, skips child sessions identified by `agent_id`/`agent_type`, and honors opt-outs.
+
+**Retired:** the old absolute-path staging flow (`automatic/stage.py` for Muse) and its `PreToolUse` guard hook are retired for Muse. That flow wrote absolute host paths into the installed manifest and blocked lead implementation (see the P-Exec smoke verdict above). The official plugin is guidance-only: no `PreToolUse` deny/guard hook, so the lead can implement directly. `automatic/stage.py` remains in the repo for other hosts.

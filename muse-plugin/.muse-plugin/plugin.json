@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "name": "super-agency",
+  "displayName": "Super Agency",
+  "version": "1.1.0",
+  "description": "Route prompts to specialist guidance, fleet planning and local knowledge profile workflows for Muse Code.",
+  "compat": {
+    "source": "native",
+    "manifestDir": ".muse-plugin"
+  },
+  "capabilities": {
+    "skills": [
+      {
+        "id": "super-agency",
+        "path": "skills/super-agency/SKILL.md",
+        "enabledDefault": true
+      }
+    ],
+    "commands": [
+      {
+        "id": "super-agency-brief",
+        "path": "commands/super-agency.md",
+        "enabledDefault": true
+      }
+    ],
+    "hooks": [
+      {
+        "id": "route",
+        "event": "UserPromptSubmit",
+        "command": ["node", "hooks/route.mjs"],
+        "timeoutMs": 5000,
+        "statusMessage": "Routing super-agency"
+      }
+    ],
+    "mcpServers": [],
+    "reminders": []
+  }
+}
