@@ -1,0 +1,10 @@
+{
+  "name": "super-agency",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./integrations/opencode-v2/index.js"
+  },
+  "description": "One binary, one skill: specialist routing, briefs, fleet planning and local knowledge profile."
+}
