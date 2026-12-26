@@ -2,9 +2,16 @@
   "product": "super-agency",
   "items": {
     "test_gate": {"evidence": ".github/workflows/guardrail.yml"},
+    "tear_pass1": {"evidence": "intake/guardrail/evidence/tear-pass1.json"},
+    "release_fixed_tag": {"evidence": "guardrail-evidence.json"},
+    "release_counter": {"evidence": "guardrail-evidence.json"},
+    "secret_scan": {"evidence": ".github/workflows/guardrail.yml"},
     "checkpoint_rollback": {"evidence": "intake/guardrail/evidence/checkpoint-exercise.json"},
+    "branch_protection": {"evidence": "intake/guardrail/evidence/branch-protection.json"},
     "docs_stranger_first": {"evidence": "README.md"}
   },
+  "fixed_tags": ["v1.0.0"],
+  "reported_fixed_tag_count": 1,
   "harness": {
     "muse": {"evidence": "intake/guardrail/evidence/harness-muse.json"},
     "codex": {"evidence": "intake/guardrail/evidence/harness-codex.json", "proven": false},

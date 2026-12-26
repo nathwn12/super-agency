@@ -1,0 +1,12 @@
+{
+  "exercise": "tear_pass1",
+  "target": "intake/guardrail/template/README.md",
+  "procedure": "copy template to disposable temp dir, delete README.md (tear), restore from canonical template, verify sha256",
+  "observed": {
+    "torn_file_exists": false,
+    "sha256_before": "6c53815905b58580852a21e1f8a0a424a2e680a733e850b5d6bc693302816cc5",
+    "sha256_after": "6c53815905b58580852a21e1f8a0a424a2e680a733e850b5d6bc693302816cc5",
+    "matches": true
+  },
+  "verdict": "PASS"
+}
