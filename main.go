@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -55,35 +54,12 @@ func isFile(p string) bool {
 	return err == nil && fi.Mode().IsRegular()
 }
 
-func pythonGap(rawArgs []string) int {
-	exe, err := os.Executable()
-	if err != nil {
-		errln(err.Error())
-		return 1
-	}
-	script := filepath.Join(filepath.Dir(exe), "agency.py")
-	if !isFile(script) || isLink(script) {
-		errln("super-agency: " + rawArgs[0] + " is Python-backed and needs agency.py beside the binary (documented gap)")
-		return 1
-	}
-	cmd := exec.Command("python", append([]string{"-I", "-B", script}, rawArgs...)...)
-	cmd.Stdin = os.Stdin
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	cmd.Env = os.Environ()
-	if err := cmd.Run(); err != nil {
-		if ee, ok := err.(*exec.ExitError); ok {
-			return ee.ExitCode()
-		}
-		errln(err.Error())
-		return 1
-	}
-	return 0
-}
-
 func main() { os.Exit(runMain(os.Args[1:])) }
 
 func runMain(args []string) int {
+	if len(args) > 0 && args[0] == "dispatch" {
+		return cmdDispatch(args)
+	}
 	action := ""
 	query := ""
 	haveQuery := false
@@ -333,8 +309,13 @@ func joinPaths(m []match) string {
 }
 
 func runProfileOrGap(action, query string, haveQuery bool, rawArgs []string) int {
-	if action == "dispatch" || action == "proof" {
-		return pythonGap(append([]string{action}, rawArgs...))
+	if action == "proof" {
+		cwd, err := os.Getwd()
+		if err != nil {
+			errln(err.Error())
+			return 1
+		}
+		return cmdProof(cwd)
 	}
 	profile := profilePath()
 	if fi, err := os.Stat(profile); err != nil || !fi.IsDir() {
@@ -362,21 +343,28 @@ func runProfileOrGap(action, query string, haveQuery bool, rawArgs []string) int
 		outln(catalogOutput(profile, q))
 		return 0
 	}
-	// recall, validate, capture, promote: Python-backed gap; delegate to agency.py beside the binary.
-	carry := []string{action}
-	if haveQuery {
-		carry = append(carry, query)
-	}
-	for i := 0; i < len(rawArgs); i++ {
-		if rawArgs[i] == "--ready" || rawArgs[i] == "--run" || rawArgs[i] == "--capacity" {
-			carry = append(carry, rawArgs[i])
-			if i+1 < len(rawArgs) {
-				carry = append(carry, rawArgs[i+1])
-				i++
-			}
+	switch action {
+	case "recall":
+		return cmdRecall(profile, query)
+	case "validate":
+		return cmdValidate(profile, query, haveQuery)
+	case "capture":
+		if !haveQuery {
+			return knowledgeUsage()
 		}
+		return cmdCapture(profile, query)
+	case "promote":
+		if !haveQuery {
+			return knowledgeUsage()
+		}
+		return cmdPromote(profile, query)
 	}
-	return pythonGap(carry)
+	return knowledgeUsage()
+}
+
+func knowledgeUsage() int {
+	errln("Usage: knowledge.py route \"query\" | check | capture <slug> | promote <record-id>")
+	return 2
 }
 
 func cmdConnections(profile string) int {

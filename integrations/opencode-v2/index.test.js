@@ -22,6 +22,10 @@ test("plugin id and entry points resolve next to the binary", () => {
   assert.equal(norm(skills[0].executable).endsWith("super-agency/super-agency.exe"), true);
   const tools = calls.tool({});
   assert.equal(tools.super_agency.executable, skills[0].executable);
+  for (const name of ["recall", "validate", "capture", "promote", "dispatch", "proof"]) {
+    assert.equal(tools.super_agency.description.includes(name), true);
+  }
+  assert.equal(tools.super_agency.description.includes("Python-backed"), false);
   const commands = calls.command({});
   assert.equal(commands["super-agency"].executable, skills[0].executable);
 });

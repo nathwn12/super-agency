@@ -74,6 +74,44 @@ func compactWrite(b *strings.Builder, v any, ascii bool) {
 		}
 	case int:
 		b.WriteString(strconv.Itoa(x))
+	case int64:
+		b.WriteString(strconv.FormatInt(x, 10))
+	case *OObj:
+		b.WriteByte('{')
+		for i, k := range x.keys {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			b.WriteString(jsonQuote(k, ascii))
+			b.WriteString(": ")
+			compactWrite(b, x.vals[k], ascii)
+		}
+		b.WriteByte('}')
+	case []any:
+		b.WriteByte('[')
+		for i, e := range x {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			compactWrite(b, e, ascii)
+		}
+		b.WriteByte(']')
+	case map[string]any:
+		keys := make([]string, 0, len(x))
+		for k := range x {
+			keys = append(keys, k)
+		}
+		sortStrings(keys)
+		b.WriteByte('{')
+		for i, k := range keys {
+			if i > 0 {
+				b.WriteString(", ")
+			}
+			b.WriteString(jsonQuote(k, ascii))
+			b.WriteString(": ")
+			compactWrite(b, x[k], ascii)
+		}
+		b.WriteByte('}')
 	case float64:
 		b.WriteString(pyFloat(x))
 	case Arr:

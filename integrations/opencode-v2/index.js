@@ -12,7 +12,7 @@ const skill = {
 
 const tool = {
   name: "super_agency",
-  description: "Run super-agency commands: route, prepare, brief, full, batch, fleet, library, rules, connections, check.",
+  description: "Run super-agency commands natively: route, prepare, brief, full, batch, fleet, library, rules, connections, check, recall, validate, capture, promote, dispatch, proof. No Python or adjacent scripts required; dispatch --store is a documented gap.",
   executable: exePath,
   skill: skillPath,
 };
