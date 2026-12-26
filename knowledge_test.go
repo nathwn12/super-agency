@@ -21,8 +21,34 @@ func captureIO(t *testing.T, fn func()) (string, string) {
 	os.Stdout, os.Stderr = wo, we
 	outCh := make(chan string, 1)
 	errCh := make(chan string, 1)
-	go func() { b := make([]byte, 0, 4096); buf := make([]byte, 4096); for { n, e := ro.Read(buf); if n > 0 { b = append(b, buf[:n]...) }; if e != nil { break } }; outCh <- sourceText(b) }()
-	go func() { b := make([]byte, 0, 4096); buf := make([]byte, 4096); for { n, e := re.Read(buf); if n > 0 { b = append(b, buf[:n]...) }; if e != nil { break } }; errCh <- sourceText(b) }()
+	go func() {
+		b := make([]byte, 0, 4096)
+		buf := make([]byte, 4096)
+		for {
+			n, e := ro.Read(buf)
+			if n > 0 {
+				b = append(b, buf[:n]...)
+			}
+			if e != nil {
+				break
+			}
+		}
+		outCh <- sourceText(b)
+	}()
+	go func() {
+		b := make([]byte, 0, 4096)
+		buf := make([]byte, 4096)
+		for {
+			n, e := re.Read(buf)
+			if n > 0 {
+				b = append(b, buf[:n]...)
+			}
+			if e != nil {
+				break
+			}
+		}
+		errCh <- sourceText(b)
+	}()
 	fn()
 	os.Stdout, os.Stderr = oldOut, oldErr
 	wo.Close()
@@ -68,7 +94,11 @@ func TestRecallHitAndShelf(t *testing.T) {
 	verified = strings.Replace(verified, "status: candidate", "status: verified", 1)
 	verified = strings.Replace(verified, "last_verified: pending", "last_verified: 2026-01-02", 1)
 	writeRecord(t, root, "knowledge/principles/keep-scope-tight.md", verified)
-	out, _ := captureIO(t, func() { if code := cmdRecall(root, "keep scope tight"); code != 0 { t.Fatalf("exit %d", code) } })
+	out, _ := captureIO(t, func() {
+		if code := cmdRecall(root, "keep scope tight"); code != 0 {
+			t.Fatalf("exit %d", code)
+		}
+	})
 	if !strings.Contains(out, "keep-scope-tight") {
 		t.Fatalf("expected hit, got %q", out)
 	}
@@ -98,12 +128,20 @@ func TestRecallHitAndShelf(t *testing.T) {
 
 func TestValidateCleanBrokenDuplicate(t *testing.T) {
 	root := newProfile(t)
-	out, _ := captureIO(t, func() { if code := cmdValidate(root, "", false); code != 0 { t.Fatalf("exit %d", code) } })
+	out, _ := captureIO(t, func() {
+		if code := cmdValidate(root, "", false); code != 0 {
+			t.Fatalf("exit %d", code)
+		}
+	})
 	if !strings.Contains(out, "OK: 0 record(s) valid") {
 		t.Fatalf("unexpected validate output %q", out)
 	}
 	writeRecord(t, root, "knowledge/principles/broken.md", "no frontmatter")
-	out, _ = captureIO(t, func() { if code := cmdValidate(root, "", false); code != 1 { t.Fatalf("expected exit 1, got %d", code) } })
+	out, _ = captureIO(t, func() {
+		if code := cmdValidate(root, "", false); code != 1 {
+			t.Fatalf("expected exit 1, got %d", code)
+		}
+	})
 	if !strings.Contains(out, "FAILED:") || !strings.Contains(out, "missing YAML frontmatter") {
 		t.Fatalf("unexpected broken output %q", out)
 	}
@@ -111,7 +149,11 @@ func TestValidateCleanBrokenDuplicate(t *testing.T) {
 	dup := strings.Replace(goodRecord, "id: sample-candidate", "id: dup-one", 1)
 	writeRecord(t, root2, "intake/01-capture/dup-one.md", dup)
 	writeRecord(t, root2, "intake/01-capture/dup-two.md", strings.Replace(dup, "dup-one", "dup-two", 1))
-	out, _ = captureIO(t, func() { if code := cmdValidate(root2, "", false); code != 1 { t.Fatalf("expected exit 1, got %d", code) } })
+	out, _ = captureIO(t, func() {
+		if code := cmdValidate(root2, "", false); code != 1 {
+			t.Fatalf("expected exit 1, got %d", code)
+		}
+	})
 	if !strings.Contains(out, "duplicate description in principle") {
 		t.Fatalf("expected duplicate description, got %q", out)
 	}
@@ -128,7 +170,11 @@ func TestCaptureRejectsAndWrites(t *testing.T) {
 		t.Fatalf("secret must exit 1, got %d", code)
 	}
 	writeStdin(t, goodRecord)
-	out, _ := captureIO(t, func() { if code := cmdCapture(root, "sample-candidate"); code != 0 { t.Fatalf("exit %d", code) } })
+	out, _ := captureIO(t, func() {
+		if code := cmdCapture(root, "sample-candidate"); code != 0 {
+			t.Fatalf("exit %d", code)
+		}
+	})
 	if !strings.Contains(out, "captured: intake/01-capture/sample-candidate.md") {
 		t.Fatalf("unexpected capture output %q", out)
 	}
@@ -174,7 +220,11 @@ func TestCaptureTraversalAndUnsafeDir(t *testing.T) {
 func TestPromoteRoundTripAndRefusals(t *testing.T) {
 	root := newProfile(t)
 	writeRecord(t, root, "intake/01-capture/sample-candidate.md", goodRecord)
-	out, _ := captureIO(t, func() { if code := cmdPromote(root, "sample-candidate"); code != 0 { t.Fatalf("exit %d", code) } })
+	out, _ := captureIO(t, func() {
+		if code := cmdPromote(root, "sample-candidate"); code != 0 {
+			t.Fatalf("exit %d", code)
+		}
+	})
 	if !strings.Contains(out, "promoted: knowledge/principles/sample-candidate.md") {
 		t.Fatalf("unexpected promote output %q", out)
 	}
@@ -211,7 +261,11 @@ func TestPromoteSupersedesArchives(t *testing.T) {
 	repl = strings.Replace(repl, "supersedes: null", "supersedes: old-idea", 1)
 	repl = strings.Replace(repl, "description: keep scope tight", "description: refreshed scope rule", 1)
 	writeRecord(t, root, "intake/01-capture/new-idea.md", repl)
-	out, _ := captureIO(t, func() { if code := cmdPromote(root, "new-idea"); code != 0 { t.Fatalf("exit %d", code) } })
+	out, _ := captureIO(t, func() {
+		if code := cmdPromote(root, "new-idea"); code != 0 {
+			t.Fatalf("exit %d", code)
+		}
+	})
 	if !strings.Contains(out, "promoted: knowledge/principles/new-idea.md") {
 		t.Fatalf("unexpected output %q", out)
 	}

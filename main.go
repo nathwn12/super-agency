@@ -20,8 +20,8 @@ func toStream(f *os.File, s string) {
 }
 func toStdout(s string) { toStream(os.Stdout, s) }
 func toStderr(s string) { toStream(os.Stderr, s) }
-func outln(s string)     { toStdout(s + "\n") }
-func errln(s string)     { toStderr(s + "\n") }
+func outln(s string)    { toStdout(s + "\n") }
+func errln(s string)    { toStderr(s + "\n") }
 func cliError(msg string) int {
 	toStderr(usageLine + "agency.py: error: " + msg + "\n")
 	return 2
