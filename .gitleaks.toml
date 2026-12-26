@@ -1,0 +1,13 @@
+# Scoped allowlists for known non-secret fixtures in this repository.
+# Default gitleaks rules stay enabled everywhere else.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Static specialist catalog descriptions are prose, not credentials"
+paths = ['''^agency-index\.json$''']
+
+[[allowlists]]
+description = "Synthetic AWS-style token used by knowledge secret-rejection tests"
+paths = ['''^test_knowledge\.py$''']
+regexes = ['''AKIAABCDEFGHIJKLMNOP''']
