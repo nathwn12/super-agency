@@ -1,6 +1,6 @@
 ---
 name: super-agency
-description: Route a task to specialist guidance, plan a fleet, or work the local knowledge profile with the super-agency binary. Use for specialist routing, briefs, full sources, batches, fleets, library listing, profile rules, connections checks, index checks, recall, validate, capture, promote, dispatch and proof.
+description: Route a task to specialist guidance, plan a fleet, or work the local knowledge profile with the super-agency binary in Muse Code, OpenCode V2 or any generic agent host. Use for specialist routing, briefs, full sources, batches, fleets, library listing, profile rules, connections checks, index checks, recall, validate, capture, promote, dispatch and proof.
 ---
 
 # Super Agency
@@ -15,7 +15,13 @@ If ./super-agency.exe is missing, build it from the repo root (Go 1.27+, no netw
 
 ## Install
 
-Copy this skill directory into your host skills folder, or run the OpenCode v2 shim at integrations/opencode-v2 (ESM plugin, id super-agency). Keep super-agency.exe and SKILL.md together at the same relative root.
+- OpenCode V2: `opencode plugin add "super-agency@git+https://github.com/nathwn12/super-agency.git"` (or add that string to `plugins` in `~/.config/opencode/opencode.jsonc`). No npm registry needed; the plugin registers this skill and resolves or builds `super-agency.exe`.
+- Muse Code: `muse plugins marketplace add super-agency nathwn12/super-agency`, `muse plugins install super-agency@super-agency`, `muse plugins approve super-agency`. The native package in `muse-plugin/` includes this skill, `/super-agency-brief` and a guidance-only `UserPromptSubmit` hook.
+- Generic agent: copy this skill directory into your host skills folder and keep `super-agency.exe` and `SKILL.md` together at the same relative root, or build from source as in `## Build`.
+
+Full host matrix: [README.md](README.md#install).
+
+Topics: [Install and index](README.md#topics) · [operator protocol](SUPER-AGENCY.md) · [skill contract](SKILL.md) · [Muse adapter](adapters/muse.md) · [OpenCode adapter](adapters/opencode.md) · [Codex adapter](adapters/codex.md) · [OpenCode V2 plugin](integrations/opencode-v2/) · [Muse package](muse-plugin/) · [marketplace catalog](marketplace.json).
 
 ## Commands
 

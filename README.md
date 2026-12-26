@@ -1,17 +1,32 @@
 # Super Agency
 
-[Start here](SUPER-AGENCY.md) for local routing, team scheduling and evidence checks. The original Agency Agents catalog and documentation follow.
+One binary and one skill: route a task to specialist guidance, plan a fleet, and work the local knowledge profile. The original Agency Agents catalog follows below.
+
+## Install
+
+| Host | Install | What you get |
+| --- | --- | --- |
+| OpenCode V2 | `opencode plugin add "super-agency@git+https://github.com/nathwn12/super-agency.git"` (or add that string to `plugins` in `~/.config/opencode/opencode.jsonc`) | Skill + binary resolver/auto-build on first run (Go) or binary on PATH; no npm registry needed |
+| Muse Code | `muse plugins marketplace add super-agency nathwn12/super-agency` then `muse plugins install super-agency@super-agency` then `muse plugins approve super-agency` | Native package in `muse-plugin/`: skill + `/super-agency-brief` command + guidance-only `UserPromptSubmit` hook |
+| Generic agent / build from source | `go build -trimpath -ldflags="-s -w" -o super-agency.exe .` (Go 1.27+), then copy `SKILL.md` + `super-agency.exe` together | Standalone binary with embedded catalog and sources; no Python or repo tree at runtime |
+
+## Topics
+
+- [SUPER-AGENCY.md](SUPER-AGENCY.md) — operator protocol: routing, fleet scheduling, verification and recovery.
+- [SKILL.md](SKILL.md) — skill contract: install, build and every binary command.
+- [adapters/muse.md](adapters/muse.md) — Muse Code plugin, help-output research, and retired staging.
+- [adapters/opencode.md](adapters/opencode.md) — OpenCode host flag mapping.
+- [adapters/codex.md](adapters/codex.md) — Codex host flag mapping.
+- [integrations/opencode-v2/](integrations/opencode-v2/) — OpenCode V2 plugin: skill registration and binary resolver.
+- [muse-plugin/](muse-plugin/) — Muse native plugin package.
+- [marketplace.json](marketplace.json) — Muse marketplace catalog and pinned package digest.
+- [Agency Agents catalog below](#-the-agency-ai-specialists-ready-to-transform-your-workflow) — original upstream specialist catalog and documentation.
 
 ## One binary and one skill
 
-- Layout: `super-agency.exe` (repo root, built from the Go module in this directory) plus `SKILL.md` (repo root). The binary embeds `agency-index.json`, `divisions.json` and every division's specialist sources; it needs no Python and no repo tree at runtime, and only reads the profile directory at runtime.
-- Build (Go 1.27+, no network): `go build -trimpath -ldflags="-s -w" -o super-agency.exe .`
-- Skill install: copy the root `SKILL.md` and `super-agency.exe` together into a host skills tree, or use the OpenCode v2 shim in `integrations/opencode-v2` (`index.js`, `package.json`, `index.test.js`), which resolves the binary and `SKILL.md` relative to itself.
-- OpenCode V2 git install: `opencode plugin add super-agency@git+https://github.com/nathwn12/super-agency.git` (or add that string to `plugins` in `~/.config/opencode/opencode.jsonc`). No npm registry needed; the plugin registers the skill and builds `super-agency.exe` on first run when Go is present, or uses the binary already on PATH.
-- Muse Code official git-marketplace install: `muse plugins marketplace add super-agency nathwn12/super-agency`, `muse plugins install super-agency@super-agency`, then `muse plugins approve super-agency`. The native package lives in `muse-plugin/` with zero hardcoded paths, one skill, one command and one guidance-only `UserPromptSubmit` hook; the old absolute-path staging (`automatic/stage.py` for Muse) and its `PreToolUse` guard hook are retired. See [adapters/muse.md](adapters/muse.md).
-- Profile: `SUPER_AGENCY_PROFILE` or `~/.config/super-agency` holds `HOUSE-RULES.md`, `connections.json`, `skills/`, `playbooks/`, `knowledge/` and `intake/`.
+- `super-agency.exe` (repo root, built from the Go module here) embeds `agency-index.json`, `divisions.json` and every division's specialist sources; no Python and no repo tree at runtime. Only the profile directory is read (`SUPER_AGENCY_PROFILE` or `~/.config/super-agency`, holding `HOUSE-RULES.md`, `connections.json`, `skills/`, `playbooks/`, `knowledge/` and `intake/`).
 - Implemented natively in the binary, no Python and no adjacent scripts: `route`, `prepare`, `brief`, `full`, `batch`, `fleet`, `library`, `rules`, `connections`, `check`, `compile`, `recall`, `validate`, `capture`, `promote`, `dispatch` and `proof`.
-- Parity: stdout, exit codes and messages are byte-identical to `python -I -B agency.py ...` for every command including `--help`, verified by a 30-case fixture harness that also compares stdout, stderr, exit codes and store rows. `dispatch --store PATH` is native: it writes the same SQLite schema (user_version 1) with the pure-Go modernc.org/sqlite driver, so a store written by either build resumes in the other. Malformed JSON diagnostics reproduce Python's json.decoder wording. The Python sources, `agency.py` and the original catalog docs below stay intact as the reference implementation and test suite.
+- Parity: stdout, exit codes and messages are byte-identical to `python -I -B agency.py ...` for every command including `--help`, verified by a 30-case fixture harness that also compares stdout, stderr, exit codes and store rows. `dispatch --store PATH` writes the same SQLite schema (user_version 1) with the pure-Go modernc.org/sqlite driver, so a store written by either build resumes in the other, and malformed JSON diagnostics reproduce Python's json.decoder wording. The Python sources, `agency.py` and the original catalog docs below stay intact as the reference implementation and test suite.
 
 # 🎭 The Agency: AI Specialists Ready to Transform Your Workflow
 

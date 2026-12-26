@@ -1,5 +1,9 @@
 # Adapter: codex
 
+Official install commands for all hosts: [README.md — Install](../README.md#install).
+
+Topics: [Install and index](../README.md#topics) · [operator protocol](../SUPER-AGENCY.md) · [skill contract](../SKILL.md) · [Muse adapter](muse.md) · [OpenCode adapter](opencode.md) · [Codex adapter](codex.md) · [OpenCode V2 plugin](../integrations/opencode-v2/) · [Muse package](../muse-plugin/) · [marketplace catalog](../marketplace.json).
+
 Thin mapping from lean concepts onto flags observed in this host's help output.
 Anything not quoted below is UNVERIFIED. No flag name appears here unless a
 quoted help line names it.

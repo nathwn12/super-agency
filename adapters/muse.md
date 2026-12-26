@@ -4,12 +4,33 @@ Thin mapping from lean concepts onto flags observed in this host's help output.
 Anything not quoted below is UNVERIFIED. No flag name appears here unless a
 quoted help line names it.
 
+## Official plugin (install first)
+
+Install the native Muse package before reading the host flag research below:
+
+    muse plugins marketplace add super-agency nathwn12/super-agency
+    muse plugins install super-agency@super-agency
+    muse plugins approve super-agency
+
+The native package is `muse-plugin/`: zero hardcoded paths, one skill, one
+`/super-agency-brief` command and one guidance-only `UserPromptSubmit` hook —
+no `PreToolUse` guard. The old absolute-path staging (`automatic/stage.py` for
+Muse) is retired. See [README Topics](../README.md#topics) for all hosts and
+[Official Muse Code plugin (git marketplace)](#official-muse-code-plugin-git-marketplace)
+for package details.
+
+Topics: [Install and index](../README.md#topics) · [operator protocol](../SUPER-AGENCY.md) · [skill contract](../SKILL.md) · [Muse adapter](muse.md) · [OpenCode adapter](opencode.md) · [Codex adapter](codex.md) · [OpenCode V2 plugin](../integrations/opencode-v2/) · [Muse package](../muse-plugin/) · [marketplace catalog](../marketplace.json).
+
+> **Local observation (informational, not an install requirement):** on one
+> machine, `Get-Command muse` resolved to
+> `C:\Users\nathan\AppData\Local\Programs\muse\muse.cmd` (Name `muse.cmd`),
+> and `muse --version` printed `Muse Code 1.5.5 (1.5.5-R11585.1)`. The
+> official plugin has no hardcoded paths and does not require this version.
+
 ## Presence and version
 
 - Present: yes.
-- Source (`Get-Command muse`): `C:\Users\nathan\AppData\Local\Programs\muse\muse.cmd` (Name `muse.cmd`).
 - Version command: `muse --version`
-- Version output: `Muse Code 1.5.5 (1.5.5-R11585.1)`
 
 ## Spawn-related flags observed
 
