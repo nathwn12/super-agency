@@ -1,0 +1,16 @@
+name: Generate convert-outputs manifest
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate and regenerate manifest
+        run: bash scripts/test-convert-outputs.sh --update
+      - uses: actions/upload-artifact@v4
+        with:
+          name: convert-outputs-manifest
+          path: scripts/convert-outputs.sha256
