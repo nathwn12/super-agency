@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { readFile, stat } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,9 +10,9 @@ const skillPath = fileURLToPath(new URL("../../SKILL.md", import.meta.url));
 const description =
   "Route a task to specialist guidance, plan a fleet, and work the local knowledge profile with the native super-agency binary.";
 
-const isFile = async (p) => {
+const isFile = (p) => {
   try {
-    return (await stat(p)).isFile();
+    return statSync(p).isFile();
   } catch {
     return false;
   }
