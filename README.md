@@ -2,6 +2,15 @@
 
 [Start here](SUPER-AGENCY.md) for local routing, team scheduling and evidence checks. The original Agency Agents catalog and documentation follow.
 
+## One binary and one skill
+
+- Layout: `super-agency.exe` (repo root, built from the Go module in this directory) plus `SKILL.md` (repo root). The binary embeds `agency-index.json`, `divisions.json` and every division's specialist sources; it needs no Python and no repo tree at runtime, and only reads the profile directory at runtime.
+- Build (Go 1.27+, no network): `go build -trimpath -ldflags="-s -w" -o super-agency.exe .`
+- Skill install: copy the root `SKILL.md` and `super-agency.exe` together into a host skills tree, or use the OpenCode v2 shim in `integrations/opencode-v2` (`index.js`, `package.json`, `index.test.js`), which resolves the binary and `SKILL.md` relative to itself.
+- Profile: `SUPER_AGENCY_PROFILE` or `~/.config/super-agency` holds `HOUSE-RULES.md`, `connections.json`, `skills/`, `playbooks/`, `knowledge/` and `intake/`.
+- Implemented natively in the binary, no Python and no adjacent scripts: `route`, `prepare`, `brief`, `full`, `batch`, `fleet`, `library`, `rules`, `connections`, `check`, `compile`, `recall`, `validate`, `capture`, `promote`, `dispatch` and `proof`.
+- Parity: stdout, exit codes and messages are byte-identical to `python -I -B agency.py ...` for every command including `--help`, verified by a 30-case fixture harness that also compares stdout, stderr, exit codes and store rows. `dispatch --store PATH` is native: it writes the same SQLite schema (user_version 1) with the pure-Go modernc.org/sqlite driver, so a store written by either build resumes in the other. Malformed JSON diagnostics reproduce Python's json.decoder wording. The Python sources, `agency.py` and the original catalog docs below stay intact as the reference implementation and test suite.
+
 # 🎭 The Agency: AI Specialists Ready to Transform Your Workflow
 
 > **A complete AI agency at your fingertips** - From frontend wizards to Reddit community ninjas, from whimsy injectors to reality checkers. Each agent is a specialized expert with personality, processes, and proven deliverables.
