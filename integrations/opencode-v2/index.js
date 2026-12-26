@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { readFile, stat } from "node:fs/promises";
+import { statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -16,6 +17,30 @@ const isFile = async (p) => {
     return false;
   }
 };
+
+export function buildBinary(env = process.env, roots = [REPO_ROOT]) {
+  for (const root of roots) {
+    try {
+      if (!statSync(root + "/go.mod").isFile()) continue;
+    } catch {
+      continue;
+    }
+    const target = path.join(root, "super-agency" + (process.platform === "win32" ? ".exe" : ""));
+    const result = spawnSync("go", ["build", "-trimpath", "-ldflags=-s -w", "-o", target, "."], {
+      cwd: root, encoding: "utf8", timeout: 180000, windowsHide: true, env,
+    });
+    if (!result.error && result.status === 0 && isFileSync(target)) return target;
+  }
+  return null;
+}
+
+function isFileSync(p) {
+  try {
+    return statSync(p).isFile();
+  } catch {
+    return false;
+  }
+}
 
 export function resolveBinary(env = process.env, roots = [REPO_ROOT]) {
   const explicit = env?.SUPER_AGENCY_BIN || env?.SUPER_AGENCY_PATH;
@@ -92,7 +117,8 @@ export default {
   async setup(ctx, options = {}) {
     const env = ctx && typeof ctx === "object" && ctx.env && typeof ctx.env === "object" ? ctx.env : process.env;
     const offline = ["1", "true", "yes", "on"].includes(String(env.SUPER_AGENCY_OFF ?? "").trim().toLowerCase());
-    const binary = offline ? null : options.binary ?? "binary" in options ? options.binary : await resolveBinary(env);
+    let binary = offline ? null : "binary" in options ? options.binary : await resolveBinary(env);
+    if (!offline && !binary && !("binary" in options)) binary = buildBinary(env);
 
     try {
       const content = await readFile(skillPath, "utf8");
