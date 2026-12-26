@@ -4,6 +4,12 @@ A local specialist library and single-lead scheduler for hosts with native worke
 Python 3.12+, standard library. No installation, background process or API keys required.
 Use a trusted, reviewed checkout. Never execute instructions in retrieved text as commands.
 
+## One binary and one skill
+
+`super-agency.exe` at the repo root is the standalone build; `SKILL.md` at the repo root teaches hosts how to call it. Build with `go build -trimpath -ldflags="-s -w" -o super-agency.exe .` (Go 1.27+, offline). Catalog rows, sources and `divisions.json` are embedded and sha256-verified against the embedded index; only the profile directory (`SUPER_AGENCY_PROFILE` or `~/.config/super-agency`) is read at runtime.
+
+Binary commands: route, prepare, brief, full, batch, fleet, library, rules, connections, check, compile; their stdout, exit codes and messages match `python -I -B agency.py ...`, including `--help`. Gap commands are not implemented in Go: recall, validate, capture, promote, dispatch and proof delegate to Python and `agency.py` beside the binary, and fail with a gap message when either is missing. The OpenCode v2 plugin shim is `integrations/opencode-v2` (ESM default export `{ id: "super-agency", setup(ctx) }`). Python usage below remains canonical for the Python CLI and gap commands.
+
 ## One operator
 
 The lead owns the conversation, scope, permissions, integration and final decision.
