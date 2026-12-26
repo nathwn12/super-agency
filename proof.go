@@ -133,7 +133,7 @@ func cmdProof(profile string) int {
 	dec := json.NewDecoder(strings.NewReader(string(raw)))
 	dec.UseNumber()
 	if err := dec.Decode(&data); err != nil {
-		errln(err.Error())
+		errln(jsonDecodeLine(raw))
 		return 1
 	}
 	cwd, err := os.Getwd()

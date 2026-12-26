@@ -1,38 +1,72 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import plugin from "./index.js";
 
-function mockCtx() {
-  const calls = {};
-  const wrap = (name) => ({ transform(fn) { calls[name] = fn; } });
-  return { calls, ctx: { skill: wrap("skill"), tool: wrap("tool"), command: wrap("command") } };
+const skillPath = fileURLToPath(new URL("../../SKILL.md", import.meta.url));
+const skillText = await readFile(skillPath, "utf8");
+
+function host({ get } = {}) {
+  const state = { received: null, added: [], addReturns: "ignored", callReturn: null };
+  const editor = {
+    get: get ?? (() => undefined),
+    add(entry) {
+      state.added.push(entry);
+      return state.addReturns;
+    },
+  };
+  const tool = { transform() { throw new Error("tool domain must not be registered"); } };
+  const command = { transform() { throw new Error("command domain must not be registered"); } };
+  const skill = {
+    transform(callback) {
+      state.received = callback;
+      state.callReturn = callback(editor);
+      return Promise.resolve();
+    },
+  };
+  return { ctx: { skill, tool, command }, state };
 }
 
-test("plugin id and entry points resolve next to the binary", () => {
-  assert.equal(plugin.id, "super-agency");
-  const { ctx, calls } = mockCtx();
-  plugin.setup(ctx);
-  const skills = calls.skill([]);
-  assert.equal(skills.length, 1);
-  assert.equal(skills[0].path, fileURLToPath(new URL("../../SKILL.md", import.meta.url)));
-  assert.equal(skills[0].executable, fileURLToPath(new URL("../../super-agency.exe", import.meta.url)));
-  const norm = (p) => p.replaceAll("\\", "/");
-  assert.equal(norm(skills[0].path).endsWith("super-agency/SKILL.md"), true);
-  assert.equal(norm(skills[0].executable).endsWith("super-agency/super-agency.exe"), true);
-  const tools = calls.tool({});
-  assert.equal(tools.super_agency.executable, skills[0].executable);
-  for (const name of ["recall", "validate", "capture", "promote", "dispatch", "proof"]) {
-    assert.equal(tools.super_agency.description.includes(name), true);
-  }
-  assert.equal(tools.super_agency.description.includes("Python-backed"), false);
-  const commands = calls.command({});
-  assert.equal(commands["super-agency"].executable, skills[0].executable);
+test("registers only the skill with real markdown content", async () => {
+  const { ctx, state } = host();
+  await plugin.setup(ctx);
+  assert.equal(typeof state.received, "function");
+  assert.equal(state.callReturn, undefined);
+  assert.equal(state.added.length, 1);
+  const entry = state.added[0];
+  assert.equal(entry.id, "super-agency");
+  assert.equal(entry.name, "super-agency");
+  assert.equal(entry.path, skillPath);
+  assert.equal(entry.content, skillText);
+  assert.equal(typeof entry.description, "string");
+  assert.ok(entry.description.length > 0);
 });
 
-test("setup is a no-op with missing ctx or APIs", () => {
-  assert.doesNotThrow(() => plugin.setup(undefined));
-  assert.doesNotThrow(() => plugin.setup(null));
-  assert.doesNotThrow(() => plugin.setup({}));
-  assert.doesNotThrow(() => plugin.setup({ skill: {}, tool: { transform: 1 }, command: null }));
+test("duplicate registration is skipped", async () => {
+  const { ctx, state } = host({ get: (id) => ({ id }) });
+  await plugin.setup(ctx);
+  assert.equal(state.added.length, 0);
+});
+
+test("a rejected transform never breaks setup", async () => {
+  const ctx = { skill: { transform: () => Promise.reject(new Error("host rejected")) } };
+  await assert.doesNotReject(() => plugin.setup(ctx));
+});
+
+test("missing or partial hosts resolve without throwing", async () => {
+  for (const ctx of [undefined, null, {}, { skill: {} }, { skill: { transform: null } }]) {
+    await assert.doesNotReject(() => plugin.setup(ctx));
+  }
+});
+
+test("sources stay machine independent", async () => {
+  for (const file of ["index.js", "index.test.js"]) {
+    const text = await readFile(fileURLToPath(new URL(file, import.meta.url)), "utf8");
+    assert.equal(/(^|[\s"'(])[A-Za-z]:[\\/]/m.test(text), false, file + " contains a drive path");
+    const home = ["", "Users", ""].join("/");
+    const owner = ["na", "than"].join("");
+    assert.equal(text.includes(home), false, file + " contains a user home path");
+    assert.equal(new RegExp(owner, "i").test(text), false, file + " contains a machine name");
+  }
 });

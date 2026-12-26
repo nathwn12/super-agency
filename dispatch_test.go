@@ -1,6 +1,7 @@
 package main
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -268,16 +269,14 @@ func TestDispatchPauseAndBlockedChain(t *testing.T) {
 }
 
 func TestDispatchStoreGap(t *testing.T) {
-	out, errOut := captureIO(t, func() {
-		if code := cmdDispatch([]string{"dispatch", "--store", "x.sqlite"}); code != 1 {
-			t.Fatalf("--store must exit 1, got %d", code)
+	storePath := filepath.Join(t.TempDir(), "store.db")
+	_, errOut := captureIO(t, func() {
+		if code := cmdDispatch([]string{"dispatch", "--store", storePath}); code != 1 {
+			t.Fatalf("--store without stdin must exit 1, got %d", code)
 		}
 	})
-	if strings.TrimSpace(out) != "" {
-		t.Fatalf("--store must not print stdout, got %q", out)
-	}
-	if !strings.Contains(errOut, "dispatch --store is not implemented in this native build") || !strings.Contains(errOut, "Gap: durable run store.") {
-		t.Fatalf("unexpected gap message %q", errOut)
+	if !strings.Contains(errOut, "EOFError: EOF when reading a line") {
+		t.Fatalf("unexpected stderr %q", errOut)
 	}
 	_, errOut = captureIO(t, func() {
 		if code := cmdDispatch([]string{"dispatch", "bogus"}); code != 1 {

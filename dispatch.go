@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"fmt"
 	"os"
-	"strconv"
 	"strings"
 )
 
@@ -12,31 +11,33 @@ var budgetKeys = map[string]bool{"calls": true, "tokens": true}
 var retryClasses = map[string]bool{"never": true, "read_only": true, "idempotent": true}
 
 type mission struct {
-	run         string
-	jobOrder    []string
-	jobs        map[string]*OObj
-	order       []string
-	blocked     *OObj
-	rosterObj   Obj
-	free        [][2]string
-	freeHead    int
-	running     map[string][2]string
-	runningKeys []string
-	results     map[string]*OObj
-	pending     map[string]bool
-	priority    map[string]int
-	children    map[string][]string
-	remaining   map[string]int
-	ready       [][2]any
-	paused      bool
-	approvals   []string
-	approved    map[string]bool
-	uncertain   map[string]*OObj
-	uncOrder    []string
-	retried     []string
-	usage       map[string]map[string]int64
-	usageOrder  []string
-	contracts   map[string]*OObj
+	run          string
+	jobOrder     []string
+	jobs         map[string]*OObj
+	order        []string
+	blocked      *OObj
+	rosterObj    Obj
+	free         [][2]string
+	freeHead     int
+	running      map[string][2]string
+	runningKeys  []string
+	results      map[string]*OObj
+	resultOrder  []string
+	pending      map[string]bool
+	pendingOrder []string
+	priority     map[string]int
+	children     map[string][]string
+	remaining    map[string]int
+	ready        [][2]any
+	paused       bool
+	approvals    []string
+	approved     map[string]bool
+	uncertain    map[string]*OObj
+	uncOrder     []string
+	retried      []string
+	usage        map[string]map[string]int64
+	usageOrder   []string
+	contracts    map[string]*OObj
 }
 
 func objStr(o *OObj, k string) (string, bool) {
@@ -182,7 +183,7 @@ func newMission(run string, jobs []*OObj, capacity int) (*mission, error) {
 	}
 	for i, key := range m.jobOrder {
 		m.priority[key] = i
-		m.pending[key] = true
+		m.addPending(key)
 	}
 	for _, key := range m.jobOrder {
 		deps := graph[key]
@@ -351,14 +352,14 @@ func (m *mission) blockDependents() {
 					res.Set("state", "blocked")
 					res.Set("terminal", true)
 					res.Set("cause", dep)
-					m.results[child] = res
+					m.setResult(child, res)
 					break
 				}
 			}
 		}
 	}
 	for _, child := range m.blocked.Keys() {
-		delete(m.pending, child)
+		m.delPending(child)
 	}
 }
 
@@ -479,7 +480,7 @@ func (m *mission) advance(event *OObj) (*OObj, error) {
 			}
 			res.Set("state", "failed")
 			res.Set("cause", "approval_rejected")
-			m.results[idv] = res
+			m.setResult(idv, res)
 			m.blockDependents()
 		case "uncertain_resolved":
 			outcomeV, _ := event.Get("outcome")
@@ -497,7 +498,7 @@ func (m *mission) advance(event *OObj) (*OObj, error) {
 			}
 			m.uncOrder = nextOrder
 			if outcome == "did_not_happen" {
-				m.pending[idv] = true
+				m.addPending(idv)
 				m.pushReady(m.priority[idv], idv)
 			} else {
 				res := newOObj()
@@ -507,7 +508,7 @@ func (m *mission) advance(event *OObj) (*OObj, error) {
 				}
 				res.Set("state", "failed")
 				res.Set("cause", "uncertain_happened")
-				m.results[idv] = res
+				m.setResult(idv, res)
 				m.blockDependents()
 			}
 		case "passed", "failed", "cancelled":
@@ -534,7 +535,7 @@ func (m *mission) advance(event *OObj) (*OObj, error) {
 				res.Set("state", "failed")
 				res.Set("cause", "budget_exceeded")
 			}
-			m.results[idv] = res
+			m.setResult(idv, res)
 			if state2, _ := objStr(res, "state"); state2 == "passed" {
 				for _, child := range m.children[idv] {
 					m.remaining[child]--
@@ -568,7 +569,7 @@ func (m *mission) advance(event *OObj) (*OObj, error) {
 				seat, _ := m.popRunning(idv)
 				m.free = append(m.free, seat)
 				m.retried = append(m.retried, idv)
-				m.pending[idv] = true
+				m.addPending(idv)
 				m.pushReady(m.priority[idv], idv)
 			default:
 			}
@@ -631,7 +632,7 @@ func (m *mission) advance(event *OObj) (*OObj, error) {
 		m.freeHead++
 		m.running[key] = seat
 		m.runningKeys = append(m.runningKeys, key)
-		delete(m.pending, key)
+		m.delPending(key)
 		for _, r := range resources {
 			if !containsStr(owned, r) {
 				owned = append(owned, r)
@@ -654,7 +655,7 @@ func (m *mission) advance(event *OObj) (*OObj, error) {
 	out.Set("assign", assign)
 	out.Set("active", strArr(m.runningKeys))
 	waiting := []string{}
-	for _, k := range m.jobOrder {
+	for _, k := range m.pendingOrder {
 		if m.pending[k] {
 			waiting = append(waiting, k)
 		}
@@ -714,10 +715,6 @@ func cmdDispatch(args []string) int {
 		errln("usage: dispatch.py [--store PATH]")
 		return 1
 	}
-	if storePath != "" {
-		errln("super-agency: dispatch --store is not implemented in this native build (the Go build has no SQLite driver offline); the default stream is fully native. Gap: durable run store.")
-		return 1
-	}
 	sc := bufio.NewScanner(os.Stdin)
 	sc.Buffer(make([]byte, 64*1024), 64*1024*1024)
 	if !sc.Scan() {
@@ -725,13 +722,9 @@ func cmdDispatch(args []string) int {
 		return 1
 	}
 	firstRaw := sc.Text()
-	if strings.TrimSpace(firstRaw) == "" {
-		errln("json.decoder.JSONDecodeError: Expecting value")
-		return 1
-	}
 	firstAny, err := parseOrderedJSON([]byte(firstRaw))
 	if err != nil {
-		errln(err.Error())
+		errln(jsonDecodeLine([]byte(firstRaw)))
 		return 1
 	}
 	payload, ok := firstAny.(*OObj)
@@ -739,38 +732,108 @@ func cmdDispatch(args []string) int {
 		errln("ValueError: expected a JSON object")
 		return 1
 	}
-	runV, _ := payload.Get("run")
+	runV, ok := payload.Get("run")
+	if !ok {
+		errln("KeyError: 'run'")
+		return 1
+	}
 	run, isStr := runV.(string)
 	if !isStr {
-		run = ""
-	}
-	jobsAny, _ := payload.Get("jobs")
-	jobsArr, ok := jobsAny.([]any)
-	if !ok {
-		errln("ValueError: empty or duplicate jobs")
+		errln("TypeError: expected a string run ID")
 		return 1
 	}
-	jobs := []*OObj{}
-	for _, j := range jobsArr {
-		jo, ok := j.(*OObj)
-		if !ok {
-			errln("ValueError: jobs must be objects")
+	var store *missionStore
+	if storePath != "" {
+		st, err := openMissionStore(storePath)
+		if err != nil {
+			errln(err.Error())
 			return 1
 		}
-		jobs = append(jobs, jo)
+		store = st
+		defer store.close()
 	}
-	m, err := newMission(run, jobs, 30)
-	if err != nil {
-		errln(err.Error())
-		return 1
+	payloadText := dumpsJSON(payload, true)
+	var m *mission
+	if store != nil && store.has(run) {
+		storedPayload, storedSnap, _, err := store.load(run)
+		if err != nil {
+			errln(err.Error())
+			return 1
+		}
+		prevAny, err := parseOrderedJSON([]byte(storedPayload))
+		if err != nil {
+			errln(err.Error())
+			return 1
+		}
+		snapAny, err := parseOrderedJSON([]byte(storedSnap))
+		if err != nil {
+			errln(err.Error())
+			return 1
+		}
+		prevObj, prevOK := prevAny.(*OObj)
+		snapObjv, snapOK := snapAny.(*OObj)
+		if !prevOK || !snapOK {
+			errln("ValueError: corrupt dispatch store checkpoint")
+			return 1
+		}
+		if dumpsSortedJSON(prevObj) != dumpsSortedJSON(payload) {
+			errln("stored mission differs from submitted payload")
+			return 1
+		}
+		m, err = restoreMission(prevObj, snapObjv)
+		if err != nil {
+			errln(err.Error())
+			return 1
+		}
+		out, err := m.advance(nil)
+		if err != nil {
+			errln(err.Error())
+			return 1
+		}
+		out.Set("roster", m.rosterObj)
+		out.Set("resumed", true)
+		outln(dumpsJSON(out, true))
+	} else {
+		jobsAny, ok := payload.Get("jobs")
+		if !ok {
+			errln("TypeError: Mission.__init__() missing 1 required positional argument: 'jobs'")
+			return 1
+		}
+		jobsArr, ok := jobsAny.([]any)
+		if !ok {
+			errln("ValueError: empty or duplicate jobs")
+			return 1
+		}
+		jobs := []*OObj{}
+		for _, j := range jobsArr {
+			jo, ok := j.(*OObj)
+			if !ok {
+				errln("ValueError: jobs must be objects")
+				return 1
+			}
+			jobs = append(jobs, jo)
+		}
+		m, err = newMission(run, jobs, 30)
+		if err != nil {
+			errln(err.Error())
+			return 1
+		}
+		out, err := m.advance(nil)
+		if err != nil {
+			errln(err.Error())
+			return 1
+		}
+		if store != nil {
+			submitEvent := newOObj()
+			submitEvent.Set("state", "submit")
+			if _, err := store.save(run, payloadText, dumpsJSON(m.snapshot(), true), dumpsJSON(submitEvent, true)); err != nil {
+				errln(err.Error())
+				return 1
+			}
+		}
+		out.Set("roster", m.rosterObj)
+		outln(dumpsJSON(out, true))
 	}
-	out, err := m.advance(nil)
-	if err != nil {
-		errln(err.Error())
-		return 1
-	}
-	out.Set("roster", m.rosterObj)
-	outln(dumpsJSON(out, true))
 	for sc.Scan() {
 		line := sc.Text()
 		if strings.TrimSpace(line) == "" {
@@ -778,7 +841,7 @@ func cmdDispatch(args []string) int {
 		}
 		evAny, err := parseOrderedJSON([]byte(line))
 		if err != nil {
-			errln(err.Error())
+			errln(jsonDecodeLine([]byte(line)))
 			return 1
 		}
 		ev, ok := evAny.(*OObj)
@@ -791,9 +854,13 @@ func cmdDispatch(args []string) int {
 			errln(err.Error())
 			return 1
 		}
+		if store != nil {
+			if _, err := store.save(run, payloadText, dumpsJSON(m.snapshot(), true), dumpsJSON(ev, true)); err != nil {
+				errln(err.Error())
+				return 1
+			}
+		}
 		outln(dumpsJSON(res, true))
 	}
 	return 0
 }
-
-var _ = strconv.Itoa

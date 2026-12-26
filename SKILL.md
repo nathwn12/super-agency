@@ -42,13 +42,12 @@ Profile commands (read and write only inside the profile directory):
 
 Stream commands:
 
-    ./super-agency.exe dispatch                     # one JSON object per stdin line: scheduling, approvals, budgets, retries
+    ./super-agency.exe dispatch [--store PATH]     # one JSON object per stdin line: scheduling, approvals, budgets, retries, durable replay
     ./super-agency.exe proof                        # stdin JSON contract -> digest, or receipts -> verdict (cwd root)
 
-Gaps and divergences, both deliberate and documented:
+Durable dispatch store: `dispatch --store PATH` writes a SQLite event stream plus checkpoint (schema `events(run, seq, event)` and `checkpoints(run, seq, payload, state)`, `user_version` 1) with the pure-Go modernc.org/sqlite driver. The store is interchangeable with `dispatch.py`: either build resumes a run the other wrote, and a later process continues mid-flight from the stored checkpoint. No Python, no sidecars, no network.
 
-- `dispatch --store PATH` is not implemented in this native build: the Go module has no offline SQLite driver, so durable run storage exits 1 with a gap message. The default dispatch stream is fully native and durable only for the life of the process; replay the same input prefix to reconstruct state.
-- Malformed JSON input to `proof` is rejected by both implementations with exit 1, but the message wording differs (Go encoding/json vs Python json.decoder).
+Parity: all 30 fixture cases pass byte for byte, including malformed JSON diagnostics, which reproduce Python's `json.decoder` wording with line and column.
 
 Profile env: SUPER_AGENCY_PROFILE=/path/to/profile (defaults to ~/.config/super-agency).
 

@@ -1,39 +1,25 @@
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-const exePath = fileURLToPath(new URL("../../super-agency.exe", import.meta.url));
+const id = "super-agency";
 const skillPath = fileURLToPath(new URL("../../SKILL.md", import.meta.url));
-
-const skill = {
-  name: "super-agency",
-  description: "Route a task to specialist guidance or plan a fleet with the local super-agency binary.",
-  path: skillPath,
-  executable: exePath,
-};
-
-const tool = {
-  name: "super_agency",
-  description: "Run super-agency commands natively: route, prepare, brief, full, batch, fleet, library, rules, connections, check, recall, validate, capture, promote, dispatch, proof. No Python or adjacent scripts required; dispatch --store is a documented gap.",
-  executable: exePath,
-  skill: skillPath,
-};
-
-const command = {
-  name: "super-agency",
-  description: "Run the super-agency specialist router.",
-  executable: exePath,
-  skill: skillPath,
-};
+const description =
+  "Route a task to specialist guidance, plan a fleet, and work the local knowledge profile with the native super-agency binary.";
 
 export default {
-  id: "super-agency",
-  setup(ctx) {
-    if (!ctx || typeof ctx !== "object") return;
-    const register = (group, fn) => {
-      const target = ctx[group];
-      if (target && typeof target.transform === "function") target.transform(fn);
-    };
-    register("skill", (skills) => (Array.isArray(skills) ? [...skills, skill] : [skill]));
-    register("tool", (tools) => ({ ...(tools && typeof tools === "object" ? tools : {}), super_agency: tool }));
-    register("command", (commands) => ({ ...(commands && typeof commands === "object" ? commands : {}), "super-agency": command }));
+  id,
+  // Async because the host's transform registration is awaited.
+  async setup(ctx) {
+    const transform = ctx?.skill?.transform;
+    if (typeof transform !== "function") return;
+    const content = await readFile(skillPath, "utf8");
+    try {
+      await transform((editor) => {
+        if (typeof editor?.get === "function" && editor.get(id)) return;
+        editor.add({ id, name: "super-agency", description, path: skillPath, content });
+      });
+    } catch {
+      // A rejected registration must never break host setup.
+    }
   },
 };
