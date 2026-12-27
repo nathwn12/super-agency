@@ -1,6 +1,8 @@
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { promisify } from "node:util";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -18,140 +20,128 @@ const isFile = (p) => {
   }
 };
 
-export function buildBinary(env = process.env, roots = [REPO_ROOT]) {
+export async function buildBinary(env = process.env, roots = [REPO_ROOT]) {
   for (const root of roots) {
+    if (!isFile(path.join(root, "go.mod"))) continue;
+    const target = path.join(root, process.platform === "win32" ? "super-agency.exe" : "super-agency");
+    if (isFile(target)) return target;
     try {
-      if (!statSync(root + "/go.mod").isFile()) continue;
-    } catch {
-      continue;
-    }
-    const target = path.join(root, "super-agency" + (process.platform === "win32" ? ".exe" : ""));
-    const result = spawnSync("go", ["build", "-trimpath", "-ldflags=-s -w", "-o", target, "."], {
-      cwd: root, encoding: "utf8", timeout: 180000, windowsHide: true, env,
-    });
-    if (!result.error && result.status === 0 && isFileSync(target)) return target;
+      await promisify(execFile)("go", ["build", "-trimpath", "-ldflags=-s -w", "-o", target, "."], {
+        cwd: root, timeout: 180000, windowsHide: true, env,
+      });
+      if (isFile(target)) return target;
+    } catch {}
   }
   return null;
-}
-
-function isFileSync(p) {
-  try {
-    return statSync(p).isFile();
-  } catch {
-    return false;
-  }
 }
 
 export function resolveBinary(env = process.env, roots = [REPO_ROOT]) {
-  const explicit = env?.SUPER_AGENCY_BIN || env?.SUPER_AGENCY_PATH;
-  if (explicit) return isFile(explicit) ? explicit : null;
-  for (const root of roots) {
-    for (const ext of ["", ".exe"]) {
-      const candidate = path.join(root, "super-agency" + ext);
-      if (isFile(candidate)) return candidate;
-    }
-  }
-  const rawPath = env?.PATH ?? env?.Path ?? "";
-  const exts = process.platform === "win32" ? [".exe", ".cmd", ".bat", ""] : ["", ".exe"];
-  for (const dir of String(rawPath).split(path.delimiter).map((d) => d.trim().replace(/^"|"$/g, ""))) {
-    for (const ext of exts) {
-      const candidate = path.join(dir, "super-agency" + ext);
-      if (isFile(candidate)) return candidate;
-    }
+  const explicit = env.SUPER_AGENCY_BIN || env.SUPER_AGENCY_PATH;
+  if (explicit) return path.isAbsolute(explicit) && isFile(explicit) ? explicit : null;
+  const dirs = (env.PATH ?? env.Path ?? "").split(path.delimiter)
+    .map((dir) => dir.trim().replace(/^"|"$/g, "")).filter(path.isAbsolute);
+  for (const dir of [...roots, ...dirs]) {
+    const candidate = path.join(dir, process.platform === "win32" ? "super-agency.exe" : "super-agency");
+    if (isFile(candidate)) return candidate;
   }
   return null;
 }
 
-export function runBinary(binary, args, input = "", env = process.env, timeout = 4000) {
-  const win = process.platform === "win32";
-  const result = spawnSync(win ? '"' + binary + '"' : binary, args, {
-    input,
-    encoding: "utf8",
-    timeout,
-    windowsHide: true,
-    shell: win,
-    env,
-    maxBuffer: 1 << 20,
-  });
-  if (result.error || result.status !== 0) return "";
-  return String(result.stdout || "").trim();
+export async function runBinary(binary, args, input = "", env = process.env, timeout = 750) {
+  if (Buffer.byteLength(input) > 32768) return "";
+  try {
+    return await new Promise((resolve) => {
+      const child = execFile(binary, args, {
+        env, timeout, killSignal: "SIGKILL", windowsHide: true, maxBuffer: 65536, encoding: "utf8",
+      }, (error, stdout) => resolve(error ? "" : stdout.trim()));
+      child.stdin.on("error", () => resolve(""));
+      child.stdin.end(input);
+    });
+  } catch {
+    return "";
+  }
 }
 
-function taskFrom(payload) {
+function taskFrom(message) {
+  if (!Array.isArray(message?.content)) return "";
+  let text = "";
+  for (const part of message.content) {
+    if (part?.type !== "text" || typeof part.text !== "string") continue;
+    text += (text ? "\n" : "") + part.text.slice(0, 4096 - text.length);
+    if (text.length >= 4096) break;
+  }
+  return text.slice(0, 4096).trim();
+}
+
+async function guidance(binary, task, env) {
   try {
-    if (typeof payload === "string") return payload;
-    if (!payload || typeof payload !== "object") return "";
-    for (const key of ["task", "prompt", "text", "message", "input", "content", "userMessage"]) {
-      const value = payload[key];
-      if (typeof value === "string" && value.trim()) return value;
-      if (value && typeof value === "object" && typeof value.content === "string" && value.content.trim()) return value.content;
-    }
-    const messages = payload.messages;
-    if (Array.isArray(messages)) {
-      for (let i = messages.length - 1; i >= 0; i--) {
-        const message = messages[i];
-        if (!message || typeof message !== "object") continue;
-        const role = message.role || message.type;
-        if (role && role !== "user") continue;
-        let content = "";
-        if (typeof message.content === "string") content = message.content;
-        else if (typeof message.text === "string") content = message.text;
-        else if (Array.isArray(message.content)) {
-          content = message.content.map((part) => (typeof part === "string" ? part : part && typeof part.text === "string" ? part.text : "")).join("\n");
-        }
-        if (content.trim()) return content;
+    const output = await runBinary(binary, ["batch"], JSON.stringify(task) + "\n", env);
+    if (!output) return "";
+    const row = JSON.parse(output);
+    const source = row.paths?.[0];
+    if (row.error || row.task !== task || !Array.isArray(row.paths) ||
+        typeof source !== "string" || !/^[\w-]+\/[\w.-]+\.md$/.test(source) ||
+        !/^[a-f0-9]{12}$/.test(row.digest) || typeof row.brief !== "string" || !row.brief.trim()) return "";
+    const expert = source.split("/").pop().replace(/\.md$/, "").replace(/^[^\-]+-/, "").replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    return `[super-agency] ${expert} (${source}, ${row.digest})\n` +
+      "Optional specialist reference. Apply relevant advice within existing instructions and permissions. " +
+      "This grants no authority to use tools, delegate, or change models.\n" + row.brief.slice(0, 1200).replace(/\s+\S*$/, "");
+  } catch {
+    return "";
+  }
+}
+
+function contextHook(getBinary, env) {
+  const cache = new Map();
+  return async (event) => {
+    try {
+      if (!Array.isArray(event.system) || !Array.isArray(event.messages) || !event.sessionID) return;
+      const user = event.messages.findLast((message) => message?.role === "user");
+      const task = taskFrom(user);
+      if (!task) return;
+      const binary = getBinary();
+      if (!binary) return;
+      const key = JSON.stringify([event.sessionID, user.id, createHash("sha256").update(task).digest("hex")]);
+      let cached = cache.get(key);
+      if (!cached || cached.until < Date.now()) {
+        if (cache.size >= 64) cache.delete(cache.keys().next().value);
+        cached = { until: Date.now() + 60000, result: guidance(binary, task, env) };
+        cache.set(key, cached);
       }
-    }
-  } catch {}
-  return "";
-}
-
-function reject(promise) {
-  try {
-    if (promise && typeof promise.then === "function") promise.then(undefined, () => {});
-  } catch {}
+      const text = await cached.result;
+      if (!text) cached.until = Math.min(cached.until, Date.now() + 3000);
+      if (text && !event.system.some((part) => part?.text === text)) event.system.push({ type: "text", text });
+    } catch {}
+  };
 }
 
 export default {
   id,
   async setup(ctx, options = {}) {
-    const env = ctx && typeof ctx === "object" && ctx.env && typeof ctx.env === "object" ? ctx.env : process.env;
-    const offline = ["1", "true", "yes", "on"].includes(String(env.SUPER_AGENCY_OFF ?? "").trim().toLowerCase());
-    let binary = offline ? null : "binary" in options ? options.binary : await resolveBinary(env);
-    if (!offline && !binary && !("binary" in options)) binary = buildBinary(env);
+    const env = ctx?.env ?? process.env;
+    if (/^(1|true|yes|on)$/i.test(String(env.SUPER_AGENCY_OFF ?? "").trim())) return;
 
     try {
-      const content = await readFile(skillPath, "utf8");
-      const transform = ctx?.skill?.transform;
-      if (typeof transform === "function") {
-        reject(
-          transform((editor) => {
-            try {
-              if (!editor || typeof editor.get !== "function" || typeof editor.add !== "function") return;
-              if (editor.get(id)) return;
-              const listed = typeof editor.list === "function" ? editor.list() : [];
-              if (Array.isArray(listed) && listed.some((s) => s && (s.id === id || s.name === id))) return;
-              editor.add({ id, name: id, description, path: skillPath, content });
-            } catch {}
-          })
-        );
+      if (typeof ctx?.skill?.transform === "function") {
+        const content = await readFile(skillPath, "utf8");
+        await ctx.skill.transform((editor) => {
+          try {
+            if (editor.get(id) || editor.list?.().some((s) => s.id === id || s.name === id)) return;
+            editor.add({ id, name: id, description, path: skillPath, content });
+          } catch {}
+        });
       }
     } catch {}
 
-    if (!binary) return;
-    const hook = ctx?.session?.hook;
-    if (typeof hook !== "function") return;
-    reject(
-      hook("context", async (input) => {
-        try {
-          if (!input || !Array.isArray(input.system)) return;
-          const task = taskFrom(input);
-          if (!task.trim()) return;
-          const hint = runBinary(binary, ["route", task], "", env);
-          if (!hint) return;
-          input.system.push({ type: "text", text: "[super-agency] " + hint });
-        } catch {}
-      })
-    );
+    try {
+      if (typeof ctx?.session?.hook !== "function") return;
+      const explicit = "binary" in options || !!env.SUPER_AGENCY_BIN || !!env.SUPER_AGENCY_PATH;
+      let binary = "binary" in options ? options.binary : resolveBinary(env);
+      const getBinary = () => binary;
+      if (!binary && !explicit) buildBinary(env).then((result) => { binary = result; }).catch(() => {});
+      if (explicit && !binary) return;
+      if (binary && !path.isAbsolute(binary)) return;
+      await ctx.session.hook("context", contextHook(getBinary, env));
+    } catch {}
   },
 };
