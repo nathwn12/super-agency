@@ -10,6 +10,14 @@ One binary and one skill: route a task to specialist guidance, plan a fleet, and
 | Muse Code | `muse plugins marketplace add super-agency nathwn12/super-agency` then `muse plugins install super-agency@super-agency` then `muse plugins approve super-agency` | Native package in `muse-plugin/`: skill + `/super-agency-brief` command + guidance-only `UserPromptSubmit` hook |
 | Generic agent / build from source | `go build -trimpath -ldflags="-s -w" -o super-agency.exe .` (Go 1.27+), then copy `SKILL.md` + `super-agency.exe` together | Standalone binary with embedded catalog and sources; no Python or repo tree at runtime |
 
+Already installed? Refresh the marketplace snapshot from GitHub, update the plugin, and re-validate (all local, no npm):
+
+~~~sh
+muse plugins marketplace update <marketplace-name>
+muse plugins update super-agency
+muse plugins validate muse-plugin --json
+~~~
+
 ## Topics
 
 - [SUPER-AGENCY.md](SUPER-AGENCY.md) — operator protocol: routing, fleet scheduling, verification and recovery.
