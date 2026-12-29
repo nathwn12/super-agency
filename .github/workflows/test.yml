@@ -38,7 +38,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
-          cache: pip
       - name: Test
         run: python -m unittest discover -q
 
@@ -51,7 +50,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
       - name: Test plugin hooks and adapters
         run: node --test muse-plugin/hooks/route.test.js integrations/opencode-v2/index.test.js
       - name: Test automatic harness
