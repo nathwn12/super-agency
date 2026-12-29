@@ -1,0 +1,5 @@
+# Vendored snapshot of tinypowers protocol/ (spec home: nathwn12/tinypowers). Bump only when both repos are green.
+# Source commit: a348660cd27469f75d4d3303af6417c09c97ff9a
+# Note: super-agency adapters currently consume the binary batch shape {task,paths,digest,brief}; protocol decision-shape adoption is deferred (merged-binary deferral).
+6cf84b90d645c0d40051daabad1e2ff90840dc2164d5042a64c1b447af0b8283  PROTOCOL.md
+4b2774ba098915e4e8160ca80f8096d081eca0bb4f037b7090bd4c9ee2ecdd95  decision.schema.json

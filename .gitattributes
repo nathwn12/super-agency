@@ -4,5 +4,7 @@
 *.yaml text eol=lf
 *.sh text eol=lf
 *.go text eol=lf
+*.mjs text eol=lf
+plugin.json text eol=lf
 muse-plugin/** text eol=lf
 marketplace.json text eol=lf

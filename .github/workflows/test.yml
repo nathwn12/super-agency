@@ -1,0 +1,62 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -count=1 ./...
+      - name: Build and verify catalog
+        shell: bash
+        run: |
+          go build -trimpath -o super-agency .
+          ./super-agency check
+
+  python:
+    name: Python
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Test
+        run: python -m unittest discover -q
+
+  node:
+    name: Node
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test plugin hooks and adapters
+        run: node --test muse-plugin/hooks/route.test.js integrations/opencode-v2/index.test.js
+      - name: Test automatic harness
+        run: |
+          node scripts/sync-hooks.mjs --check
+          node automatic/test-router.mjs
+          node automatic/test-quality.mjs
+          node automatic/test-hosts.mjs
+          node automatic/test-native.mjs

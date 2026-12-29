@@ -12,19 +12,24 @@ jobs:
   test-install:
     name: install.sh behavior (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    env:
+      MSYS: winsymlinks:nativestrict
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        # macOS ships bash 3.2, Linux ships bash 5 — the scripts must pass on both.
-        os: [ubuntu-latest, macos-latest]
+        # Windows-only support: the scripts must pass under Git Bash on windows-latest.
+        os: [windows-latest]
     steps:
       - uses: actions/checkout@v4
 
       - name: Shell syntax
+        shell: bash
         run: |
           for f in scripts/*.sh; do bash -n "$f"; done
 
       - name: Run installer tests
+        shell: bash
         run: |
           chmod +x scripts/test-install.sh scripts/install.sh
           ./scripts/test-install.sh

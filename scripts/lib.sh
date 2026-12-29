@@ -16,39 +16,101 @@
 # 1. Frontmatter / slug helpers
 # ---------------------------------------------------------------------------
 
+# _gf_emit <value> — print a frontmatter scalar the way get_field always has:
+# trim plain-scalar padding, then strip one matching outer quote pair and
+# unescape it (\" and \\ inside double quotes, '' inside single quotes).
+_gf_emit() {
+  local v="$1" inner="" out="" i c n q="'"
+  v="${v#"${v%%[![:space:]]*}"}"
+  v="${v%"${v##*[![:space:]]}"}"
+  if [[ ${#v} -ge 2 && "$v" == \"*\" ]]; then
+    inner="${v:1:${#v}-2}"
+    for (( i=0; i<${#inner}; i++ )); do
+      c="${inner:i:1}"
+      if [[ "$c" == "\\" ]] && (( i+1 < ${#inner} )); then
+        n="${inner:i+1:1}"
+        if [[ "$n" == '"' || "$n" == "\\" ]]; then out+="$n"; i=$((i+1)); continue; fi
+      fi
+      out+="$c"
+    done
+    v="$out"
+  elif [[ ${#v} -ge 2 && "$v" == \'*\' ]]; then
+    inner="${v:1:${#v}-2}"
+    v="${inner//$q$q/$q}"
+  fi
+  printf '%s\n' "$v"
+}
+
 # get_field <field> <file> — value of a YAML frontmatter field (first match).
+# Pure bash, no awk spawn: this runs once or twice per agent file across
+# install/convert, and on Windows Git Bash every external process costs
+# tens of milliseconds — the awk version made a 284-agent install take ~1min.
+# Semantics mirror the old awk program exactly: a plain scalar may continue
+# onto indented lines and folds into one line joined by single spaces
+# (otherwise the generated description is silently truncated to its first
+# line — three healthcare agents were), and quoted scalars emit unquoted.
 get_field() {
   local field="$1" file="$2"
-  awk -v f="$field" '
-    # A quoted YAML scalar carries its quotes as delimiters, not content:
-    # strip one matching outer pair and unescape (\047 is a literal apostrophe;
-    # this program sits inside shell single quotes). A plain scalar may also
-    # continue onto indented lines; YAML folds those into one line joined by
-    # single spaces, and so do we — otherwise the generated description is
-    # silently truncated to its first line (three healthcare agents were).
-    function emit(v) {
-      sub(/^[ \t]+/, "", v); sub(/[ \t]+$/, "", v)   # YAML: plain-scalar padding is not content
-      if (v ~ /^".*"$/)            { v = substr(v, 2, length(v) - 2); gsub(/\\"/, "\"", v); gsub(/\\\\/, "\\", v) }
-      else if (v ~ /^\047.*\047$/) { v = substr(v, 2, length(v) - 2); gsub(/\047\047/, "\047", v) }
-      print v; printed = 1; exit
-    }
-    /^---$/ { fm++; if (fm == 2 && found) emit(val); next }
-    fm == 1 && !found && $0 ~ "^" f ": " { sub("^" f ": ", ""); val = $0; found = 1; next }
-    fm == 1 && found && /^[ \t]+[^ \t]/ { sub(/^[ \t]+/, ""); val = val " " $0; next }
-    fm == 1 && found { emit(val) }
-    END { if (found && !printed) emit(val) }
-  ' "$file"
+  [[ -f "$file" ]] || return 0
+  local line fm=0 found=0 val="" stripped=""
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ "$line" == "---" ]]; then
+      fm=$((fm + 1))
+      if (( fm == 2 && found )); then _gf_emit "$val"; return 0; fi
+      continue
+    fi
+    (( fm == 1 )) || continue
+    if (( ! found )); then
+      if [[ "$line" == "$field: "* ]]; then val="${line#"$field: "}"; found=1; fi
+      continue
+    fi
+    stripped="${line#"${line%%[![:space:]]*}"}"
+    if { [[ "$line" == ' '* ]] || [[ "$line" == $'\t'* ]]; } && [[ "$stripped" != "$line" ]]; then
+      val+=" $stripped"
+      continue
+    fi
+    _gf_emit "$val"
+    return 0
+  done < "$file"
+  if (( found )); then _gf_emit "$val"; fi
+  return 0
 }
 
 # get_body <file> — file contents with the leading frontmatter block stripped.
+# Pure bash (see get_field): byte-identical to the old awk one-liner.
 get_body() {
-  awk 'BEGIN{fm=0} fm<2 && /^---$/{fm++; next} fm>=2{print}' "$1"
+  [[ -f "$1" ]] || return 0
+  local line fm=0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if (( fm < 2 )) && [[ "$line" == "---" ]]; then fm=$((fm + 1)); continue; fi
+    if (( fm >= 2 )); then printf '%s\n' "$line"; fi
+  done < "$1"
 }
 
 # slugify <string> — "Frontend Developer" -> "frontend-developer"
+# Pure bash, no tr/sed spawns (see get_field: per-process cost dominates on
+# Windows Git Bash). Mirrors the old pipeline: lowercase ASCII, every other
+# non-[a-z0-9] char becomes a dash, dash runs collapse to one, and one
+# leading/trailing dash is stripped.
 slugify() {
-  printf '%s' "$1" | tr '[:upper:]' '[:lower:]' \
-    | sed 's/[^a-z0-9]/-/g; s/--*/-/g; s/^-//; s/-$//'
+  local s="$1" out="" i c pre
+  local upper="ABCDEFGHIJKLMNOPQRSTUVWXYZ" lower="abcdefghijklmnopqrstuvwxyz"
+  for (( i=0; i<${#s}; i++ )); do
+    c="${s:i:1}"
+    case "$c" in
+      [a-z0-9]) ;;
+      [A-Z])
+        pre="${upper%%"$c"*}"
+        c="${lower:${#pre}:1}"
+        ;;
+      *) c="-" ;;
+    esac
+    [[ "$c" == "-" && "$out" == *- ]] && continue
+    out+="$c"
+  done
+  out="${out#-}"
+  out="${out%-}"
+  printf '%s' "$out"
 }
 
 # agent_slug <file> — slug derived from the file's `name:` frontmatter.
@@ -59,8 +121,12 @@ agent_slug() {
 }
 
 # is_agent_file <file> — true if the file starts with a YAML frontmatter fence.
+# Pure bash read instead of a head subprocess (see get_field).
 is_agent_file() {
-  [[ -f "$1" ]] && [[ "$(head -1 "$1")" == "---" ]]
+  [[ -f "$1" ]] || return 1
+  local first=""
+  IFS= read -r first < "$1" || true
+  [[ "$first" == "---" ]]
 }
 
 # ---------------------------------------------------------------------------
