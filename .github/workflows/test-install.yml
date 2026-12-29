@@ -12,6 +12,8 @@ jobs:
   test-install:
     name: install.sh behavior (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    env:
+      MSYS: winsymlinks:nativestrict
     timeout-minutes: 45
     strategy:
       fail-fast: false
