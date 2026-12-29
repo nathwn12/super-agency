@@ -70,7 +70,7 @@ func safeProjectPath(root, name string) bool {
 		}
 	}
 	p := filepath.Join(root, filepath.FromSlash(name))
-	if resolvePath(p) != filepath.Clean(p) {
+	if resolvePath(p) != filepath.Join(resolvePath(root), filepath.FromSlash(name)) {
 		return false
 	}
 	return isFilePath(p)
