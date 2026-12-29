@@ -7,11 +7,16 @@ from pathlib import Path
 def digest(data):return hashlib.sha256(data).hexdigest()
 def check(condition,reason):
     if not condition:raise ValueError(reason)
+def _is_reserved(name):
+    check_reserved=getattr(os.path,"isreserved",None)
+    if check_reserved is not None:return check_reserved(name)
+    checker=getattr(Path(name),"is_reserved",None)
+    return checker() if checker is not None else False
 def source(root,name):
     parts=name.split("/")
     check(all(re.fullmatch(r"[\w.-]+",x) and not x.endswith(".") and
               not re.search(r"(?i)^(\.git|\.env|credentials?|secrets?|auth\.json|id_rsa|.*\.(pem|pfx|key))($|\.)",x)
-              and not getattr(os.path,"isreserved",lambda p:Path(p).is_reserved())(x) for x in parts),"unsafe or sensitive path")
+              and not _is_reserved(x) for x in parts),"unsafe or sensitive path")
     path=root
     for part in parts:
         path=path/part

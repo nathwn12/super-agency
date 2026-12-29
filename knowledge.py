@@ -320,6 +320,21 @@ def exact_parts_exist(root, parts):
     return True
 
 
+def case_insensitive_parts_exist(root, parts):
+    cur = root
+    for part in parts:
+        try:
+            entries = os.listdir(cur)
+        except OSError:
+            return False
+        folded = part.casefold()
+        match = next((entry for entry in entries if entry.casefold() == folded), None)
+        if match is None:
+            return False
+        cur = cur / match
+    return True
+
+
 def archived_supersedes_exists(root, slug):
     if not valid_slug(slug):
         return False
@@ -392,11 +407,14 @@ def check_links(root, rel_path, body, warnings):
         if not is_within(root, resolved):
             warnings.append("link escapes project root")
             continue
+        if not exact_parts_exist(root, parts):
+            if case_insensitive_parts_exist(root, parts):
+                warnings.append("broken link: path case mismatch")
+            else:
+                warnings.append("broken link")
+            continue
         if not os.path.lexists(resolved):
             warnings.append("broken link")
-            continue
-        if not exact_parts_exist(root, parts):
-            warnings.append("broken link: path case mismatch")
             continue
         if is_link(resolved):
             warnings.append("link target is a link or junction")
