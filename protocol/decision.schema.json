@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tinypowers/protocol/decision.schema.json",
+  "title": "Shared routing protocol v1",
+  "definitions": {
+    "decision": {
+      "type": "object",
+      "required": ["schema_version", "route_mode", "skill", "procedure_tier", "procedure", "autonomy", "evidence"],
+      "properties": {
+        "schema_version": {"const": 1},
+        "route_mode": {"type": "string", "pattern": "^[a-z]+$"},
+        "skill": {"type": "string", "pattern": "^[a-z][a-z-]+$"},
+        "specialist_id": {"type": "string"},
+        "procedure_tier": {"enum": ["short", "checklist", "full"]},
+        "level": {"enum": ["short", "checklist", "full"]},
+        "procedure": {"type": "string", "minLength": 1, "maxLength": 8192},
+        "hint": {"type": "string"},
+        "base": {"type": "string"},
+        "autonomy": {"type": "string"},
+        "directive": {"type": "string"},
+        "evidence": {
+          "type": "object",
+          "required": ["rule", "matched", "negated", "suppressed"],
+          "properties": {
+            "rule": {"type": "string"},
+            "matched": {"type": "string"},
+            "negated": {"type": "array", "items": {"type": "string"}},
+            "suppressed": {"type": "array", "items": {"type": "string"}}
+          }
+        }
+      }
+    },
+    "registry": {
+      "type": "object",
+      "required": ["schema_version", "entries"],
+      "properties": {
+        "schema_version": {"const": 1},
+        "_generated": {
+          "type": "object",
+          "required": ["source", "source_sha256", "generator"],
+          "properties": {
+            "source": {"type": "string"},
+            "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "generator": {"type": "string"}
+          }
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "kind", "intents", "skill", "procedure_tiers"],
+            "properties": {
+              "id": {"type": "string"},
+              "kind": {"enum": ["skill", "mode", "specialist-domain"]},
+              "intents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["id", "pattern"],
+                  "properties": {
+                    "id": {"type": "string"},
+                    "pattern": {"type": "string"}
+                  }
+                }
+              },
+              "skill": {"type": "string"},
+              "procedure_tiers": {"type": "array", "items": {"enum": ["short", "checklist", "full"]}}
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -91,6 +91,8 @@ function normalize(prompt) {
   return {text,raw};
 }
 
+export const routable = normalize;
+
 export function select(prompt) {
   const input=normalize(prompt);
   if(input) return pick(input);

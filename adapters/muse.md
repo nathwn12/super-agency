@@ -67,7 +67,7 @@ Source command: `muse sessions --help`.
 | Spawn a worker (headless) | `muse exec [OPTIONS] [PROMPT]` | Observed subcommand |
 | Spawn a worker (with brief file) | `muse exec --prompt-file <PATH>` | Observed flag |
 | Lead / manager / worker role split | `--agents <JSON>` overlay (role contents not in help) | UNVERIFIED beyond flag existence |
-| Model per child (muse-ember-1.1 for the lead and every child) | `--model <ID>` on `muse exec` | Observed flag |
+| Model per child (inherited from the TUI session; no per-role pins) | `--model <ID>` on `muse exec` | Observed flag |
 | Effort flag (exists per harness; Muse doctrine forbids pinning it in config — children inherit the TUI session effort, no explicit pins, no per-role tiers) | `--reasoning-effort <EFFORT>` on `muse exec` | Observed flag |
 | Isolated writer workspace | `-w, --worktree [<MODE>]` plus `--worktree-existing <PATH>` | Observed flags |
 | Wait / poll for children | `muse sessions --json --watch` (list only, per its help) | Partial; see UNVERIFIED |

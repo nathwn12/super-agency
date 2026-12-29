@@ -40,7 +40,7 @@ export function resolveBinary(env = process.env, roots = [REPO_ROOT]) {
   if (explicit) return path.isAbsolute(explicit) && isFile(explicit) ? explicit : null;
   const dirs = (env.PATH ?? env.Path ?? "").split(path.delimiter)
     .map((dir) => dir.trim().replace(/^"|"$/g, "")).filter(path.isAbsolute);
-  for (const dir of [...roots, ...dirs]) {
+  for (const dir of [...dirs, ...roots]) {
     const candidate = path.join(dir, process.platform === "win32" ? "super-agency.exe" : "super-agency");
     if (isFile(candidate)) return candidate;
   }

@@ -1,0 +1,6 @@
+{
+  "name": "super-agency",
+  "version": "1.0.0",
+  "description": "Route a task to specialist guidance, plan a fleet, and work the local knowledge profile with the native super-agency binary.",
+  "skills": ["SKILL.md"]
+}

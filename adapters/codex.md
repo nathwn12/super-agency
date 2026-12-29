@@ -57,6 +57,15 @@ Source command: `codex agents --help`.
 | Receipt | `--json` JSONL events, plus `-o, --output-last-message <FILE>` | Observed flags |
 | Receipt shape | `--output-schema <FILE>` | Observed flag |
 
+## Portable plugin skeleton (UNVERIFIED, no live smoke yet)
+
+The repo root `plugin.json` is a portable-plugin skeleton only: it names the
+package and its `SKILL.md`. It declares no MCP servers, no hooks, and writes
+no trust state. Codex plugin discovery (root `plugin.json` vs the
+`.codex-plugin/plugin.json` fallback) and any hook review via `/hooks` are
+UNVERIFIED until a live host smoke passes. The supported Codex path remains
+the TOML conversion above plus the `adapters.py codex` instruction block.
+
 ## UNVERIFIED
 
 - No spawn-a-child command, role-definition flag, wait flag, or cancellation flag appears in `codex --help`, `codex exec --help`, or `codex agents --help`.

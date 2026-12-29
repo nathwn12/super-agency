@@ -131,11 +131,13 @@ export function teamContext(prompt,host='muse') {
 export function hint(prompt,host) {
   const input=normalize(prompt);
   if (!input) return '';
+  if(host==='opencode' && museWork(prompt))
+    return marker+' team Before implementation ALPHA must call tools.oc_dispatch for BETA. BETA must dispatch DELTA. Only DELTA edits. Report blocked dispatch. '+teamContext(prompt,'opencode');
   const choice=pick(input);
   const proof=gate(quality(input.text));
   if (!choice) return proof ? marker+' inline Do not spawn. '+proof : '';
   const {roles,mode}=choice;
-  const lane = 'manager';
+  const lane = host==='muse' ? 'manager' : host==='opencode' ? 'oc_dispatch' : 'native team';
   const guide = mode==='team' ? 'If allowed: '+lane+' ready work; verify.' : 'Do not spawn.';
   return marker+' '+mode+' '+guide+' Check '+roles.map(name=>checks.get(name)??name).join(', ')+(proof?'\n'+proof:'');
 }
