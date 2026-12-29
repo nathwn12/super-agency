@@ -12,7 +12,7 @@ concurrency:
 jobs:
   go:
     name: Go
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -25,13 +25,14 @@ jobs:
       - name: Test
         run: go test -count=1 ./...
       - name: Build and verify catalog
+        shell: bash
         run: |
           go build -trimpath -o super-agency .
           ./super-agency check
 
   python:
     name: Python
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +44,7 @@ jobs:
 
   node:
     name: Node
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
