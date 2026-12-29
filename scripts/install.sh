@@ -192,7 +192,8 @@ roster_index() {
   local div f
   for div in "${ALL_DIVISIONS[@]}"; do
     while IFS= read -r f; do
-      _ROSTER_INDEX+="$(agent_slug "$f")"$'\t'"$(basename "$f" .md)"$'\n'
+      local stem="${f##*/}"
+      _ROSTER_INDEX+="$(agent_slug "$f")"$'\t'"${stem%.md}"$'\n'
     done < <(division_files "$div")
   done
 }
@@ -317,7 +318,7 @@ install_file() {
   # Directory destinations have a trailing slash. Do not follow a leaf
   # symlink to a directory when deciding which file belongs to the installer.
   if [[ "$target" == */ ]] || { ! $USE_LINK && [[ -d "$target" ]]; }; then
-    target="${target%/}/$(basename "$1")"
+    target="${target%/}/${1##*/}"
   fi
   if [[ -L "$target" ]]; then
     local link_to; link_to="$(readlink "$target")"

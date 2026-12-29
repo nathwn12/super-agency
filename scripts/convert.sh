@@ -109,23 +109,42 @@ parallel_jobs_default() {
 # Escape a value for a TOML basic string, including control characters that
 # cannot appear raw in TOML source.
 toml_escape_string() {
-  printf '%s' "$1" | perl -0pe '
-    s/\\/\\\\/g;
-    s/"/\\"/g;
-    s/\n/\\n/g;
-    s/\r/\\r/g;
-    s/\t/\\t/g;
-    s/\f/\\f/g;
-    s/\x08/\\b/g;
-    s/([\x00-\x07\x0B\x0E-\x1F\x7F])/sprintf("\\u%04X", ord($1))/ge;
-  '
+  # Pure bash instead of a perl spawn per call (3 per converted agent):
+  # sequential replacements in the same order as the old perl program —
+  # backslash first, then quote, then named controls, then \u00XX for the
+  # remaining C0 controls and DEL. NUL cannot occur: bash strings have no
+  # NULs, and every caller passes $(...) captures or file-sourced text.
+  local v="$1" bs='\'
+  v="${v//$bs$bs/$bs$bs$bs$bs}"
+  v="${v//\"/$bs\"}"
+  v="${v//$'\n'/${bs}n}"
+  v="${v//$'\r'/${bs}r}"
+  v="${v//$'\t'/${bs}t}"
+  v="${v//$'\f'/${bs}f}"
+  v="${v//$'\b'/${bs}b}"
+  v="${v//$'\x01'/${bs}u0001}"; v="${v//$'\x02'/${bs}u0002}"
+  v="${v//$'\x03'/${bs}u0003}"; v="${v//$'\x04'/${bs}u0004}"
+  v="${v//$'\x05'/${bs}u0005}"; v="${v//$'\x06'/${bs}u0006}"
+  v="${v//$'\x07'/${bs}u0007}"; v="${v//$'\x0b'/${bs}u000B}"
+  v="${v//$'\x0e'/${bs}u000E}"; v="${v//$'\x0f'/${bs}u000F}"
+  v="${v//$'\x10'/${bs}u0010}"; v="${v//$'\x11'/${bs}u0011}"
+  v="${v//$'\x12'/${bs}u0012}"; v="${v//$'\x13'/${bs}u0013}"
+  v="${v//$'\x14'/${bs}u0014}"; v="${v//$'\x15'/${bs}u0015}"
+  v="${v//$'\x16'/${bs}u0016}"; v="${v//$'\x17'/${bs}u0017}"
+  v="${v//$'\x18'/${bs}u0018}"; v="${v//$'\x19'/${bs}u0019}"
+  v="${v//$'\x1a'/${bs}u001A}"; v="${v//$'\x1b'/${bs}u001B}"
+  v="${v//$'\x1c'/${bs}u001C}"; v="${v//$'\x1d'/${bs}u001D}"
+  v="${v//$'\x1e'/${bs}u001E}"; v="${v//$'\x1f'/${bs}u001F}"
+  v="${v//$'\x7f'/${bs}u007F}"
+  printf '%s' "$v"
 }
 
 # Quote a single-line value for a YAML frontmatter scalar. Single-quoted YAML
 # strings keep colons, hashes, backslashes, and Unicode literal, while doubling
 # an apostrophe is the only escaping rule required here.
 yaml_quote() {
-  printf "'%s'" "$(printf '%s' "$1" | sed "s/'/''/g")"
+  local q="'" s="$1"
+  printf "'%s'" "${s//$q/$q$q}"
 }
 
 # --- Per-tool converters ---
@@ -223,7 +242,7 @@ convert_codex() {
   body="$(get_body "$file")"
 
   outfile="$OUT_DIR/codex/agents/${slug}.toml"
-  mkdir -p "$(dirname "$outfile")"
+  [[ -d "$OUT_DIR/codex/agents" ]] || mkdir -p "$OUT_DIR/codex/agents"
 
   # Codex custom agent format: one TOML file per agent with minimal required
   # fields only. Use a TOML basic string so control characters in the source
@@ -802,9 +821,7 @@ run_conversions() {
 
     while IFS= read -r -d '' file; do
       # Skip files without frontmatter (non-agent docs like QUICKSTART.md)
-      local first_line
-      first_line="$(head -1 "$file")"
-      [[ "$first_line" == "---" ]] || continue
+      is_agent_file "$file" || continue
 
       local name
       name="$(get_field "name" "$file")"
