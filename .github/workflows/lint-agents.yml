@@ -27,11 +27,14 @@ on:
       - "scripts/lint-agents.sh"
       - "scripts/convert.sh"
       - "scripts/lib.sh"
-
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   lint:
     name: Validate agent frontmatter and structure
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -75,6 +78,7 @@ jobs:
   lint-all:
     name: Whole roster, when the linter changes
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # The job above lints the agents a PR touched, which is the right scope for
     # an agent PR and the wrong one for a rule change: a new rule has to run
     # against every agent before it lands, or it either breaks a division nobody
