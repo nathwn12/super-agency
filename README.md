@@ -1,6 +1,6 @@
 # Super Agency
 
-One binary and one skill: route a task to specialist guidance, plan a fleet, and work the local knowledge profile. The original Agency Agents catalog follows below.
+One binary and one skill: route a task to specialist guidance, plan a fleet, and work the local knowledge profile. This fork of [Agency Agents](https://github.com/msitarzewski/agency-agents) adds the Super Agency binary, skill and host integrations. Use [Install](#install) and [Topics](#topics) for Super Agency. The [upstream catalog](#-the-agency-ai-specialists-ready-to-transform-your-workflow) has its own agent setup instructions, badges and app links.
 
 ## Install
 
@@ -10,13 +10,14 @@ One binary and one skill: route a task to specialist guidance, plan a fleet, and
 | Muse Code | `muse plugins marketplace add super-agency nathwn12/super-agency` then `muse plugins install super-agency@super-agency` then `muse plugins approve super-agency` | Native package in `muse-plugin/`: skill + `/super-agency-brief` command + guidance-only `UserPromptSubmit` hook |
 | Generic agent / build from source | `go build -trimpath -ldflags="-s -w" -o super-agency.exe .` (Go 1.27+), then copy `SKILL.md` + `super-agency.exe` together | Standalone binary with embedded catalog and sources; no Python or repo tree at runtime |
 
-Already installed? Refresh the marketplace snapshot from GitHub, update the plugin, and re-validate (all local, no npm):
+Already installed through Muse Code? Refresh the GitHub marketplace and update the plugin using the marketplace name from the table.
 
 ~~~sh
-muse plugins marketplace update <marketplace-name>
+muse plugins marketplace update super-agency
 muse plugins update super-agency
-muse plugins validate muse-plugin --json
 ~~~
+
+To validate the local plugin package, run `muse plugins validate muse-plugin --json` from the repository root.
 
 ## Topics
 
@@ -32,11 +33,11 @@ muse plugins validate muse-plugin --json
 
 ## One binary and one skill
 
-- `super-agency.exe` (repo root, built from the Go module here) embeds `agency-index.json`, `divisions.json` and every division's specialist sources; no Python and no repo tree at runtime. Only the profile directory is read (`SUPER_AGENCY_PROFILE` or `~/.config/super-agency`, holding `HOUSE-RULES.md`, `connections.json`, `skills/`, `playbooks/`, `knowledge/` and `intake/`).
+- `super-agency.exe` (repo root, built from the Go module here) embeds `agency-index.json`, `divisions.json` and every division's specialist sources; no Python and no repo tree at runtime. The binary reads profile data from the profile directory (`SUPER_AGENCY_PROFILE` or `~/.config/super-agency`, holding `HOUSE-RULES.md`, `connections.json`, `skills/`, `playbooks/`, `knowledge/` and `intake/`).
 - Implemented natively in the binary, no Python and no adjacent scripts: `route`, `prepare`, `brief`, `full`, `batch`, `fleet`, `library`, `rules`, `connections`, `check`, `compile`, `recall`, `validate`, `capture`, `promote`, `dispatch` and `proof`.
-- Parity: stdout, exit codes and messages are byte-identical to `python -I -B agency.py ...` for every command including `--help`, verified by a 30-case fixture harness that also compares stdout, stderr, exit codes and store rows. `dispatch --store PATH` writes the same SQLite schema (user_version 1) with the pure-Go modernc.org/sqlite driver, so a store written by either build resumes in the other, and malformed JSON diagnostics reproduce Python's json.decoder wording. The Python sources, `agency.py` and the original catalog docs below stay intact as the reference implementation and test suite.
+- The [operator guide](SUPER-AGENCY.md) reports byte-for-byte parity with `python -I -B agency.py ...` across the 30 fixture cases, including `--help`. The harness compares stdout, stderr, exit codes and store rows. `dispatch --store PATH` writes the same SQLite schema (user_version 1) with the pure-Go modernc.org/sqlite driver, so a store written by either build resumes in the other, and malformed JSON diagnostics reproduce Python's json.decoder wording. The Python sources, `agency.py` and the original catalog docs below stay intact as the reference implementation and test suite.
 
-# 🎭 The Agency: AI Specialists Ready to Transform Your Workflow
+## 🎭 The Agency: AI Specialists Ready to Transform Your Workflow
 
 > **A complete AI agency at your fingertips** - From frontend wizards to Reddit community ninjas, from whimsy injectors to reality checkers. Each agent is a specialized expert with personality, processes, and proven deliverables.
 
